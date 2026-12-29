@@ -66,15 +66,15 @@ export class UserService {
       firstName: user.firstName,
       lastName: user.lastName,
       gender: user.gender,
-      phoneNumber: user.phoneNumber,
+      phoneNumber: user.phoneNumber && user.phoneNumber > 0 ? user.phoneNumber : null,
       dateOfBirth: user.dateOfBirth,
       address: user.address,
-      countryId: user.countryId,
-      stateId: user.stateId,
+      countryId: user.countryId && user.countryId > 0 ? user.countryId : null,
+      stateId: user.stateId && user.stateId > 0 ? user.stateId : null,
       city: user.city,
       roleId: user.roleId,
       offerCTC: user.offerCTC,
-      interviewStatus: user.interviewStatus,
+      interviewStatus: user.interviewStatus && user.interviewStatus > 0 ? user.interviewStatus : null,
       totalExperience: user.totalExperience
     };
 
@@ -98,21 +98,21 @@ export class UserService {
     const payload = {
       id: Number(user.id),
       username: user.username?.trim(),
-      password: user.password?.trim(),
+      password: user.password?.trim() || null,
       email: user.email?.trim(),
       firstName: user.firstName?.trim(),
       lastName: user.lastName?.trim(),
       gender: user.gender ?? '',
-      phoneNumber: user.phoneNumber ?? 0,
+      phoneNumber: user.phoneNumber && user.phoneNumber > 0 ? user.phoneNumber : null,
       dateOfBirth: user.dateOfBirth,
       address: user.address ?? '',
-      countryId: user.countryId ?? 0,
-      stateId: user.stateId ?? 0,
+      countryId: user.countryId && user.countryId > 0 ? user.countryId : null,
+      stateId: user.stateId && user.stateId > 0 ? user.stateId : null,
       city: user.city ?? '',
-      roleId: user.roleId ?? 0,
+      roleId: Number(user.roleId),
       offerCTC: user.offerCTC ?? 0,
-      interviewStatus: user.interviewStatus ?? 0,
-      totalExperience: user.totalExperience ?? 0,
+      interviewStatus: user.interviewStatus && user.interviewStatus > 0 ? user.interviewStatus : null,
+      totalExperience: user.totalExperience ?? null,
       createdDateTime: user.createdDateTime ?? new Date().toISOString()
     };
 

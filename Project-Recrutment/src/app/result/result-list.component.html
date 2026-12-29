@@ -10,11 +10,10 @@
       </span>
       <span class="user-name">{{ currentUser.name }}</span>
     </div>
-    <div class="header-actions">
-      <button class="btn btn-primary btn-large" (click)="addResult()">Add Result</button>
+    <div class="header-actions" *ngIf="isHR">
+      <button type="button" class="btn btn-primary btn-large" (click)="addResult()">Add Result</button>
     </div>
   </div>
-  
 
   <div *ngIf="loading" class="loading">
     Loading results...
@@ -39,13 +38,13 @@
   <table *ngIf="results.length > 0" class="result-table">
     <thead>
       <tr>
-        <th>Result ID</th>
-        <th>Candidate ID</th>
-        <th>Technical Marks</th>
-        <th>HR Marks</th>
-        <th>Total Marks</th>
-        <th>Status</th>
-        <th *ngIf="currentUser?.role === 'HR' || currentUser?.role === 'Admin'">Actions</th>
+        <th scope="col">Result ID</th>
+        <th scope="col">Candidate ID</th>
+        <th scope="col">Technical Marks</th>
+        <th scope="col">HR Marks</th>
+        <th scope="col">Total Marks</th>
+        <th scope="col">Status</th>
+        <th scope="col" *ngIf="currentUser?.role === 'HR' || currentUser?.role === 'Admin'">Actions</th>
       </tr>
     </thead>
     <tbody>
@@ -61,8 +60,8 @@
           </span>
         </td>
         <td *ngIf="currentUser?.role === 'HR' || currentUser?.role === 'Admin'" class="actions-cell">
-          <button class="btn btn-warning btn-sm" (click)="editResult(result.result_id)" [disabled]="loading">Edit</button>
-          <button class="btn btn-danger btn-sm" (click)="deleteResult(result.result_id)" [disabled]="loading">
+          <button type="button" class="btn btn-warning btn-sm" (click)="editResult(result.result_id)" [disabled]="loading">Edit</button>
+          <button type="button" class="btn btn-danger btn-sm" (click)="deleteResult(result.result_id)" [disabled]="loading">
             <span *ngIf="loading">⏳</span>
             {{ loading ? 'Deleting...' : 'Delete' }}
           </button>
@@ -82,6 +81,6 @@
   </div>
 
   <div class="back-section">
-    <button class="btn btn-secondary" (click)="goBack()">Back to Profile</button>
+    <button type="button" class="btn btn-secondary" (click)="goBack()">{{ isHR ? '← Back to Dashboard' : '← Back to Profile' }}</button>
   </div>
 </div>

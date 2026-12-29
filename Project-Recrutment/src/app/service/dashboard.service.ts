@@ -32,22 +32,15 @@ export class DashboardService {
 
   getSkillsByUserId(userId: number): Observable<any[]> {
     return this.http.get<any[]>(
-      `${this.API}/Skill/GetByUserId/${userId}`,
+      `${this.API}/Skill/Select?userId=${userId}`,
       { headers: this.getSafeAuthHeaders() }
-    ).pipe(
-      catchError(() =>
-        this.http.get<any[]>(
-          `${this.API}/Skill/Select/${userId}`,
-          { headers: this.getSafeAuthHeaders() }
-        )
-      )
-    );
+    ).pipe(catchError(() => of([])));
   }
 
   deleteSkill(skillId: number): Observable<void> {
     return this.http.delete<void>(
       `${this.API}/Skill/Delete/${skillId}`,
-      { headers: this.getSafeAuthHeaders() }
+      { headers: this.getSafeAuthHeaders(), responseType: 'text' as 'json' }
     );
   }
 
@@ -73,14 +66,7 @@ export class DashboardService {
     return this.http.get<any[]>(
       `${this.API}/Document/GetByUser/${userId}`,
       { headers: this.getSafeAuthHeaders() }
-    ).pipe(
-      catchError(() =>
-        this.http.get<any[]>(
-          `${this.API}/Document/GetByUser/${userId}`,
-          { headers: this.getSafeAuthHeaders() }
-        )
-      )
-    );
+    ).pipe(catchError(() => of([])));
   }
 
   deleteDocument(documentId: number): Observable<void> {
@@ -94,22 +80,15 @@ export class DashboardService {
 
   getResultsByUserId(userId: number): Observable<any[]> {
     return this.http.get<any[]>(
-      `${this.API}/Result/GetByUserId/${userId}`,
+      `${this.API}/Result/GetByCandidate/${userId}`,
       { headers: this.getSafeAuthHeaders() }
-    ).pipe(
-      catchError(() =>
-        this.http.get<any[]>(
-          `${this.API}/Result/GetByCandidate/${userId}`,
-          { headers: this.getSafeAuthHeaders() }
-        )
-      )
-    );
+    ).pipe(catchError(() => of([])));
   }
 
   deleteResult(resultId: number): Observable<void> {
     return this.http.delete<void>(
       `${this.API}/Result/Delete/${resultId}`,
-      { headers: this.getSafeAuthHeaders() }
+      { headers: this.getSafeAuthHeaders(), responseType: 'text' as 'json' }
     );
   }
 

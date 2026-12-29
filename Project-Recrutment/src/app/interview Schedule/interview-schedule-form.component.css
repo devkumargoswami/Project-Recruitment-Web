@@ -102,6 +102,7 @@ label {
 .req { color: var(--danger); margin-left: 2px; }
 
 input[type="text"],
+input[type="number"],
 input[type="datetime-local"],
 select,
 textarea {
@@ -114,6 +115,7 @@ textarea {
   padding: 11px 14px;
   outline: none;
   width: 100%;
+  color-scheme: dark;
   transition: border-color 0.2s, box-shadow 0.2s;
   -webkit-appearance: none;
   appearance: none;

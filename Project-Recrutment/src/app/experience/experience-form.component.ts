@@ -42,7 +42,7 @@ export class ExperienceFormComponent implements OnInit {
     this.currentUserId = Number((user as any).id ?? (user as any).userId ?? 0);
     const role = String((user as any).role ?? '').trim().toLowerCase();
     const roleId = Number((user as any).roleId ?? (user as any).RoleId ?? 0);
-    this.canEditUserId = role === 'admin' || role === 'hr' || roleId === 1 || roleId === 2;
+    this.canEditUserId = role === 'admin' || role === 'hr' || roleId === 1;
     if (!this.currentUserId) {
       alert('User ID not found. Please login again.');
       this.router.navigate(['/login']);

@@ -13,7 +13,7 @@ export class ResultService {
   constructor(private http: HttpClient) {}
 
   insertResult(result: Result): Observable<any> {
-    return this.http.post(`${this.apiUrl}/Insert`, result);
+    return this.http.post(`${this.apiUrl}/Insert`, result, { responseType: 'text' });
   }
 
   getResultByCandidate(id: number): Observable<Result[]> {
@@ -25,10 +25,10 @@ export class ResultService {
   }
 
   updateResult(result: Result): Observable<any> {
-    return this.http.put(`${this.apiUrl}/Update`, result);
+    return this.http.put(`${this.apiUrl}/Update`, result, { responseType: 'text' });
   }
 
   deleteResult(id: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/Delete/${id}`);
+    return this.http.delete(`${this.apiUrl}/Delete/${id}`, { responseType: 'text' });
   }
 }

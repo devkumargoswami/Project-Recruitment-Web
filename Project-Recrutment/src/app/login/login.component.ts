@@ -33,7 +33,7 @@ export class LoginComponent implements OnInit {
     }
 
     this.loginForm = this.fb.group({
-      email: ['', [Validators.required, Validators.email]],
+      email: ['', [Validators.required]],
       password: ['', [Validators.required, Validators.minLength(4)]]
     });
   }
@@ -52,7 +52,7 @@ export class LoginComponent implements OnInit {
     this.errorMessage = '';
 
     const { email, password } = this.loginForm.value;
-    const loginPayload = { email, password };
+    const loginPayload = { email: String(email).trim(), password };
     
     console.log('Login attempt with payload:', loginPayload);
 
@@ -76,7 +76,7 @@ export class LoginComponent implements OnInit {
         if (httpError.status === 0) {
           this.errorMessage = 'Cannot reach login server. Start backend API and run frontend with proxy (npm start).';
         } else if (httpError.status === 401) {
-          this.errorMessage = 'Invalid email or password.';
+          this.errorMessage = 'Invalid email/username or password.';
         } else {
           this.errorMessage = 'Login failed. Please try again.';
         }

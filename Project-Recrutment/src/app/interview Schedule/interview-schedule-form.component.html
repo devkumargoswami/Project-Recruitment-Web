@@ -2,7 +2,7 @@
 <div class="page-wrapper">
   <div class="page-header">
     <div class="header-left">
-      <button class="btn-back" (click)="goBack()">Back</button>
+      <button type="button" class="btn-back" (click)="goBack()">← Back</button>
       <h1 class="page-title">{{ isEditMode ? 'Edit Interview' : 'Add New Interview' }}</h1>
       <p class="page-sub">{{ isEditMode ? 'Update the interview details below' : 'Fill in the details to schedule a new interview' }}</p>
     </div>
@@ -27,8 +27,7 @@
             type="number"
             formControlName="userId"
             placeholder="Enter user id"
-            [class.invalid]="f['userId'].invalid && f['userId'].touched"
-          />
+            [class.invalid]="f['userId'].invalid && f['userId'].touched">
           <div class="err-msg" *ngIf="f['userId'].touched && f['userId'].errors?.['required']">
             User ID is required.
           </div>
@@ -37,15 +36,14 @@
           </div>
         </div>
 
-        <div class="form-group full">
+        <div class="form-group">
           <label for="interviewTitle">Interview Title <span class="req">*</span></label>
           <input
             id="interviewTitle"
             type="text"
             formControlName="interviewTitle"
             placeholder="e.g. Frontend Developer Round 1"
-            [class.invalid]="f['interviewTitle'].invalid && f['interviewTitle'].touched"
-          />
+            [class.invalid]="f['interviewTitle'].invalid && f['interviewTitle'].touched">
           <div class="err-msg" *ngIf="f['interviewTitle'].touched && f['interviewTitle'].errors?.['required']">
             Interview title is required.
           </div>
@@ -61,8 +59,7 @@
             type="datetime-local"
             formControlName="interviewDateTime"
             class="datetime-input"
-            [class.invalid]="f['interviewDateTime'].invalid && f['interviewDateTime'].touched"
-          />
+            [class.invalid]="f['interviewDateTime'].invalid && f['interviewDateTime'].touched">
           <div class="err-msg" *ngIf="f['interviewDateTime'].touched && f['interviewDateTime'].errors?.['required']">
             Date and time is required.
           </div>
@@ -75,8 +72,7 @@
             type="text"
             formControlName="interviewBy"
             placeholder="e.g. Rahul Sharma"
-            [class.invalid]="f['interviewBy'].invalid && f['interviewBy'].touched"
-          />
+            [class.invalid]="f['interviewBy'].invalid && f['interviewBy'].touched">
           <div class="err-msg" *ngIf="f['interviewBy'].touched && f['interviewBy'].errors?.['required']">
             Interviewer name is required.
           </div>
@@ -100,8 +96,7 @@
             id="recordingPath"
             type="text"
             formControlName="recordingPath"
-            placeholder="e.g. /recordings/interview_001.mp4"
-          />
+            placeholder="e.g. /recordings/interview_001.mp4">
         </div>
 
         <div class="form-group full">

@@ -122,8 +122,13 @@ export class InterviewScheduleListComponent implements OnInit {
     this.router.navigate(['/interview-schedule/add']);
   }
 
+  get isAdminOrHR(): boolean {
+    const role = this.currentUserRole.toLowerCase();
+    return role === 'hr' || role === 'admin';
+  }
+
   goBack(): void {
-    this.router.navigate(['/dashboard/profile']);
+    this.router.navigate([this.isAdminOrHR ? '/dashboard' : '/dashboard/profile']);
   }
 
   navigateToEdit(id: number): void {

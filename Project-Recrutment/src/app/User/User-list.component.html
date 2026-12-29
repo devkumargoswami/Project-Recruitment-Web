@@ -1,13 +1,15 @@
-<div class="page">
+<div class="page" [class.embedded]="embedded">
 
-  <div class="header">
+  <div class="header" *ngIf="!embedded">
     <div>
       <span class="header-badge">RECRUITMENT PORTAL</span>
       <h1 class="header-title">User Management</h1>
     </div>
     <div class="header-actions">
-      <button class="btn-back" (click)="goBack()">Back to Profile</button>
-      <button class="btn-add" (click)="openAdd()">＋ Add User</button>
+      <button type="button" class="btn-back" (click)="goBack()">{{ isHR ? '← Dashboard' : 'Back to Profile' }}</button>
+      <button type="button" class="btn-refresh" *ngIf="isHR" (click)="loadUsers()">↻ Refresh</button>
+      <button type="button" class="btn-add" *ngIf="isHR" (click)="openAdd()">＋ Add User</button>
+      <button type="button" class="btn-logout" (click)="logout()">⏻ Logout</button>
     </div>
   </div>
 
@@ -22,22 +24,103 @@
     </div>
     <div class="stat-card stat-yellow">
       <div class="stat-num num-yellow">{{ totalHR }}</div>
-      <div class="stat-label">HR / Admin</div>
+      <div class="stat-label">Admins</div>
     </div>
     <div class="stat-card stat-blue">
       <div class="stat-num num-blue">{{ totalPassed }}</div>
-      <div class="stat-label">Passed</div>
+      <div class="stat-label">Selected</div>
     </div>
   </div>
 
   <div class="toolbar">
     <div class="search-wrap">
       <span>🔍</span>
-      <input class="search-input" placeholder="Search by name, email, city..."
+      <input type="text" class="search-input" placeholder="Search by name, username, email, phone, city..."
         title="Search users"
-        [(ngModel)]="searchText" (ngModelChange)="applyFilter()" />
+        [(ngModel)]="searchText" (ngModelChange)="applyFilter()">
     </div>
+    <select class="sort-sel" title="Sort users" [(ngModel)]="sortPreset" (ngModelChange)="onSortPresetChange()">
+      <option value="id:asc">Sort: ID (Asc)</option>
+      <option value="id:desc">Sort: Newest First</option>
+      <option value="offerCTC:desc">Sort: Highest Salary</option>
+      <option value="offerCTC:asc">Sort: Lowest Salary</option>
+      <option value="totalExperience:desc">Sort: Most Experience</option>
+      <option value="totalExperience:asc">Sort: Least Experience</option>
+      <option value="firstName:asc">Sort: Name (A–Z)</option>
+      <option value="firstName:desc">Sort: Name (Z–A)</option>
+    </select>
+    <button type="button" class="btn-filter-toggle" (click)="showFilters = !showFilters">
+      Filters <span class="filter-count" *ngIf="activeFilterCount > 0">{{ activeFilterCount }}</span>
+    </button>
+    <button type="button" class="btn-clear-filters" *ngIf="activeFilterCount > 0" (click)="clearFilters()">
+      Clear
+    </button>
     <span class="count-badge">{{ filtered.length }} records</span>
+  </div>
+
+  <div class="filter-panel" *ngIf="showFilters">
+    <div class="fp-item">
+      <label for="fRole">Role</label>
+      <select id="fRole" class="fp-control" [(ngModel)]="roleFilter" (ngModelChange)="applyFilter()">
+        <option value="">All Roles</option>
+        <option value="1">Admin</option>
+        <option value="2">Candidate</option>
+      </select>
+    </div>
+
+    <div class="fp-item">
+      <label for="fStatus">Interview Status</label>
+      <select id="fStatus" class="fp-control" [(ngModel)]="statusFilter" (ngModelChange)="applyFilter()">
+        <option value="">All Status</option>
+        <option value="1">Pending</option>
+        <option value="2">Scheduled</option>
+        <option value="3">Completed</option>
+        <option value="4">Selected</option>
+        <option value="5">Rejected</option>
+      </select>
+    </div>
+
+    <div class="fp-item">
+      <label for="fGender">Gender</label>
+      <select id="fGender" class="fp-control" [(ngModel)]="genderFilter" (ngModelChange)="applyFilter()">
+        <option value="">All Genders</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="fp-item">
+      <label for="fCity">City</label>
+      <select id="fCity" class="fp-control" [(ngModel)]="cityFilter" (ngModelChange)="applyFilter()">
+        <option value="">All Cities</option>
+        <option *ngFor="let c of cityOptions" [value]="c">{{ c }}</option>
+      </select>
+    </div>
+
+    <div class="fp-item">
+      <label for="fMinCTC">Min Salary (₹)</label>
+      <input id="fMinCTC" type="number" min="0" class="fp-control" placeholder="e.g. 300000"
+        [(ngModel)]="minCTC" (ngModelChange)="applyFilter()">
+    </div>
+
+    <div class="fp-item">
+      <label for="fMaxCTC">Max Salary (₹)</label>
+      <input id="fMaxCTC" type="number" min="0" class="fp-control" placeholder="e.g. 1000000"
+        [(ngModel)]="maxCTC" (ngModelChange)="applyFilter()">
+    </div>
+
+    <div class="fp-item">
+      <label for="fMinExp">Min Exp (yrs)</label>
+      <input id="fMinExp" type="number" min="0" step="0.5" class="fp-control" placeholder="e.g. 1"
+        [(ngModel)]="minExp" (ngModelChange)="applyFilter()">
+    </div>
+
+    <div class="fp-item">
+      <label for="fMaxExp">Max Exp (yrs)</label>
+      <input id="fMaxExp" type="number" min="0" step="0.5" class="fp-control" placeholder="e.g. 10"
+        [(ngModel)]="maxExp" (ngModelChange)="applyFilter()">
+    </div>
   </div>
 
   <div class="table-wrap">
@@ -49,17 +132,17 @@
     <table *ngIf="!loading" class="data-table">
       <thead>
         <tr>
-          <th (click)="handleSort('id')" class="th-sort"># <span class="si">{{ sortField==='id'?(sortDir==='asc'?'▲':'▼'):'⇅' }}</span></th>
-          <th (click)="handleSort('firstName')" class="th-sort">Name <span class="si">{{ sortField==='firstName'?(sortDir==='asc'?'▲':'▼'):'⇅' }}</span></th>
-          <th (click)="handleSort('username')" class="th-sort">Username <span class="si">{{ sortField==='username'?(sortDir==='asc'?'▲':'▼'):'⇅' }}</span></th>
-          <th (click)="handleSort('email')" class="th-sort">Email <span class="si">{{ sortField==='email'?(sortDir==='asc'?'▲':'▼'):'⇅' }}</span></th>
-          <th>Phone</th>
-          <th (click)="handleSort('city')" class="th-sort">City <span class="si">{{ sortField==='city'?(sortDir==='asc'?'▲':'▼'):'⇅' }}</span></th>
-          <th>Role</th>
-          <th>Status</th>
-          <th (click)="handleSort('offerCTC')" class="th-sort">CTC <span class="si">{{ sortField==='offerCTC'?(sortDir==='asc'?'▲':'▼'):'⇅' }}</span></th>
-          <th>Exp</th>
-          <th>Actions</th>
+          <th scope="col" (click)="handleSort('id')" class="th-sort"># <span class="si">{{ sortField==='id'?(sortDir==='asc'?'▲':'▼'):'⇅' }}</span></th>
+          <th scope="col" (click)="handleSort('firstName')" class="th-sort">Name <span class="si">{{ sortField==='firstName'?(sortDir==='asc'?'▲':'▼'):'⇅' }}</span></th>
+          <th scope="col" (click)="handleSort('username')" class="th-sort">Username <span class="si">{{ sortField==='username'?(sortDir==='asc'?'▲':'▼'):'⇅' }}</span></th>
+          <th scope="col" (click)="handleSort('email')" class="th-sort">Email <span class="si">{{ sortField==='email'?(sortDir==='asc'?'▲':'▼'):'⇅' }}</span></th>
+          <th scope="col">Phone</th>
+          <th scope="col" (click)="handleSort('city')" class="th-sort">City <span class="si">{{ sortField==='city'?(sortDir==='asc'?'▲':'▼'):'⇅' }}</span></th>
+          <th scope="col">Role</th>
+          <th scope="col">Status</th>
+          <th scope="col" (click)="handleSort('offerCTC')" class="th-sort">CTC <span class="si">{{ sortField==='offerCTC'?(sortDir==='asc'?'▲':'▼'):'⇅' }}</span></th>
+          <th scope="col">Exp</th>
+          <th scope="col">Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -87,17 +170,18 @@
             </span>
           </td>
           <td>
-            <span class="status-badge" [ngClass]="statusClass(user.interviewStatus ? user.interviewStatus : 0)">
-              {{ statusMap[user.interviewStatus ? user.interviewStatus : 0] }}
+            <span class="status-badge" [ngClass]="statusClass(user.interviewStatus ?? 1)">
+              {{ statusMap[user.interviewStatus ?? 1] || 'Pending' }}
             </span>
           </td>
           <td class="ctc-cell">₹{{ user.offerCTC ? (user.offerCTC | number) : '0' }}</td>
           <td class="text-muted">{{ user.totalExperience ? user.totalExperience + 'y' : '—' }}</td>
           <td>
             <div class="action-btns">
-              <button class="btn-edit"   (click)="openEdit(user)">✏️ Edit</button>
-              <button class="btn-pwd"    (click)="openPassword(user)">🔑 Pwd</button>
-              <button class="btn-delete" (click)="openDelete(user)">🗑️ Delete</button>
+              <button type="button" class="btn-edit"   (click)="openEdit(user)">✏️ Edit</button>
+              <button type="button" class="btn-data"   *ngIf="isHR" (click)="openManage(user)">📂 Data</button>
+              <button type="button" class="btn-pwd"    (click)="openPassword(user)">🔑 Pwd</button>
+              <button type="button" class="btn-delete" (click)="openDelete(user)">🗑️ Delete</button>
             </div>
           </td>
         </tr>
@@ -106,10 +190,13 @@
   </div>
 
   <div class="pagination" *ngIf="totalPages > 1">
-    <button class="page-btn" [disabled]="currentPage===1" (click)="currentPage=currentPage-1">← Prev</button>
-    <button class="page-btn" *ngFor="let p of pages"
-      [class.page-active]="currentPage===p" (click)="currentPage=p">{{ p }}</button>
-    <button class="page-btn" [disabled]="currentPage===totalPages" (click)="currentPage=currentPage+1">Next →</button>
+    <button type="button" class="page-btn" [disabled]="!hasPrevBlock" (click)="prevBlock()" title="Previous 7 pages">«</button>
+    <button type="button" class="page-btn" [disabled]="currentPage===1" (click)="goToPage(currentPage - 1)">← Prev</button>
+    <button type="button" class="page-btn" *ngFor="let p of pages"
+      [class.page-active]="currentPage===p" (click)="goToPage(p)">{{ p }}</button>
+    <button type="button" class="page-btn" [disabled]="currentPage===totalPages" (click)="goToPage(currentPage + 1)">Next →</button>
+    <button type="button" class="page-btn" [disabled]="!hasNextBlock" (click)="nextBlock()" title="Next 7 pages">»</button>
+    <span class="page-info">Page {{ currentPage }} of {{ totalPages }}</span>
   </div>
 
 </div>
@@ -119,44 +206,44 @@
   <div class="modal-box" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <span>{{ isEditMode ? '✏️ Edit User' : '➕ Add New User' }}</span>
-      <button class="close-btn" (click)="showFormModal=false">✕</button>
+      <button type="button" class="close-btn" (click)="showFormModal=false">✕</button>
     </div>
     <div class="modal-body">
       <div class="form-grid">
         <div class="field-wrap">
           <label for="firstName">First Name <span class="req">*</span></label>
           <input id="firstName" [(ngModel)]="formData.firstName" type="text" class="form-input"
-            title="First Name" placeholder="Enter first name" />
+            title="First Name" placeholder="Enter first name">
         </div>
         <div class="field-wrap">
           <label for="lastName">Last Name <span class="req">*</span></label>
           <input id="lastName" [(ngModel)]="formData.lastName" type="text" class="form-input"
-            title="Last Name" placeholder="Enter last name" />
+            title="Last Name" placeholder="Enter last name">
         </div>
         <div class="field-wrap">
           <label for="username">Username <span class="req">*</span></label>
           <input id="username" [(ngModel)]="formData.username" type="text" class="form-input"
-            title="Username" placeholder="Enter username" />
+            title="Username" placeholder="Enter username">
         </div>
         <div class="field-wrap">
           <label for="email">Email <span class="req">*</span></label>
           <input id="email" [(ngModel)]="formData.email" type="email" class="form-input"
-            title="Email" placeholder="Enter email address" />
+            title="Email" placeholder="Enter email address">
         </div>
-        <div class="field-wrap">
+        <div class="field-wrap" *ngIf="!isEditMode">
           <label for="password">Password <span class="req">*</span></label>
-          <input id="password" [(ngModel)]="formData.password" type="password" class="form-input"
-            title="Password" placeholder="Enter password" />
+          <input id="password" [(ngModel)]="formData.password" type="password" autocomplete="new-password" class="form-input"
+            title="Password" placeholder="Enter password">
         </div>
         <div class="field-wrap">
           <label for="phoneNumber">Phone Number</label>
           <input id="phoneNumber" [(ngModel)]="formData.phoneNumber" type="number" class="form-input"
-            title="Phone Number" placeholder="Enter phone number" />
+            title="Phone Number" placeholder="Enter phone number">
         </div>
         <div class="field-wrap">
           <label for="dateOfBirth">Date of Birth <span class="req">*</span></label>
           <input id="dateOfBirth" [(ngModel)]="formData.dateOfBirth" type="date" class="form-input"
-            title="Date of Birth" placeholder="Select date of birth" />
+            title="Date of Birth">
         </div>
         <div class="field-wrap">
           <label for="gender">Gender</label>
@@ -167,44 +254,43 @@
         <div class="field-wrap">
           <label for="city">City</label>
           <input id="city" [(ngModel)]="formData.city" type="text" class="form-input"
-            title="City" placeholder="Enter city" />
+            title="City" placeholder="Enter city">
         </div>
         <div class="field-wrap">
           <label for="countryId">Country ID</label>
           <input id="countryId" [(ngModel)]="formData.countryId" type="number" class="form-input"
-            title="Country ID" placeholder="Enter country ID" />
+            title="Country ID" placeholder="Enter country ID">
         </div>
         <div class="field-wrap">
           <label for="stateId">State ID</label>
           <input id="stateId" [(ngModel)]="formData.stateId" type="number" class="form-input"
-            title="State ID" placeholder="Enter state ID" />
+            title="State ID" placeholder="Enter state ID">
         </div>
         <div class="field-wrap">
           <label for="roleId">Role <span class="req">*</span></label>
           <select id="roleId" [(ngModel)]="formData.roleId" class="form-input" title="Select Role">
             <option [value]="1">Admin</option>
-            <option [value]="2">HR</option>
-            <option [value]="3">Candidate</option>
-            <option [value]="4">Manager</option>
+            <option [value]="2">Candidate</option>
           </select>
         </div>
         <div class="field-wrap">
           <label for="offerCTC">Offer CTC <span class="req">*</span></label>
           <input id="offerCTC" [(ngModel)]="formData.offerCTC" type="number" class="form-input"
-            title="Offer CTC" placeholder="Enter offer CTC" />
+            title="Offer CTC" placeholder="Enter offer CTC">
         </div>
         <div class="field-wrap">
           <label for="totalExperience">Total Experience (yrs)</label>
           <input id="totalExperience" [(ngModel)]="formData.totalExperience" type="number" class="form-input"
-            title="Total Experience" placeholder="Enter years of experience" />
+            title="Total Experience" placeholder="Enter years of experience">
         </div>
         <div class="field-wrap">
           <label for="interviewStatus">Interview Status</label>
           <select id="interviewStatus" [(ngModel)]="formData.interviewStatus" class="form-input" title="Select Interview Status">
-            <option [value]="0">Pending</option>
-            <option [value]="1">Scheduled</option>
-            <option [value]="2">Passed</option>
-            <option [value]="3">Rejected</option>
+            <option [value]="1">Pending</option>
+            <option [value]="2">Scheduled</option>
+            <option [value]="3">Completed</option>
+            <option [value]="4">Selected</option>
+            <option [value]="5">Rejected</option>
           </select>
         </div>
       </div>
@@ -215,8 +301,8 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn-cancel" (click)="showFormModal=false">Cancel</button>
-      <button class="btn-submit" (click)="submitForm()">{{ isEditMode ? 'Save Changes' : 'Add User' }}</button>
+      <button type="button" class="btn-cancel" (click)="showFormModal=false">Cancel</button>
+      <button type="button" class="btn-submit" (click)="submitForm()">{{ isEditMode ? 'Save Changes' : 'Add User' }}</button>
     </div>
   </div>
 </div>
@@ -226,7 +312,7 @@
   <div class="modal-box modal-sm" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <span>🗑️ Delete User</span>
-      <button class="close-btn" (click)="showDeleteModal=false">✕</button>
+      <button type="button" class="close-btn" (click)="showDeleteModal=false">✕</button>
     </div>
     <div class="delete-body">
       <div class="warn-icon">⚠️</div>
@@ -235,8 +321,8 @@
       <p class="del-note">This action cannot be undone.</p>
     </div>
     <div class="modal-footer">
-      <button class="btn-cancel" (click)="showDeleteModal=false">Cancel</button>
-      <button class="btn-danger" (click)="confirmDelete()">Delete</button>
+      <button type="button" class="btn-cancel" (click)="showDeleteModal=false">Cancel</button>
+      <button type="button" class="btn-danger" (click)="confirmDelete()">Delete</button>
     </div>
   </div>
 </div>
@@ -246,26 +332,29 @@
   <div class="modal-box modal-sm" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <span>🔑 Update Password</span>
-      <button class="close-btn" (click)="showPasswordModal=false">✕</button>
+      <button type="button" class="close-btn" (click)="showPasswordModal=false">✕</button>
     </div>
     <div class="modal-body">
       <div class="field-wrap">
         <label for="newPassword">New Password <span class="req">*</span></label>
-        <input id="newPassword" [(ngModel)]="passwordForm.newPassword" type="password" class="form-input"
-          title="New Password" placeholder="Enter new password" />
+        <input id="newPassword" [(ngModel)]="passwordForm.newPassword" type="password" autocomplete="new-password" class="form-input"
+          title="New Password" placeholder="Enter new password">
       </div>
       <div class="field-wrap">
         <label for="confirmPassword">Confirm Password <span class="req">*</span></label>
-        <input id="confirmPassword" [(ngModel)]="passwordForm.confirmPassword" type="password" class="form-input"
-          title="Confirm Password" placeholder="Re-enter new password" />
+        <input id="confirmPassword" [(ngModel)]="passwordForm.confirmPassword" type="password" autocomplete="new-password" class="form-input"
+          title="Confirm Password" placeholder="Re-enter new password">
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn-cancel" (click)="showPasswordModal=false">Cancel</button>
-      <button class="btn-submit" (click)="submitPassword()">Update Password</button>
+      <button type="button" class="btn-cancel" (click)="showPasswordModal=false">Cancel</button>
+      <button type="button" class="btn-submit" (click)="submitPassword()">Update Password</button>
     </div>
   </div>
 </div>
+
+<!-- MANAGE ALL USER DATA MODAL -->
+<app-user-data-modal [user]="manageUser" (closed)="closeManage()"></app-user-data-modal>
 
 <!-- TOAST -->
 <div class="toast" *ngIf="toast"

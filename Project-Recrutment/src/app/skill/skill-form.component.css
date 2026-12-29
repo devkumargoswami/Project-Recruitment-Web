@@ -1,49 +1,73 @@
 .form-container {
-  max-width: 500px;
-  margin: 40px auto;
-  padding: 20px;
-  background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-  font-family: Arial, sans-serif;
+  max-width: 520px;
+  margin: 48px auto;
+  padding: 28px;
+  background: #0d1320;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: #e2e8f5;
 }
 
 .form-container h2 {
   text-align: center;
-  margin-bottom: 20px;
-  color: #1976d2;
+  margin: 0 0 24px;
+  color: #f1f5f9;
+  font-size: 22px;
+  font-weight: 700;
 }
 
 .form-group {
-  margin-bottom: 15px;
+  margin-bottom: 18px;
 }
 
 .form-group label {
   display: block;
-  margin-bottom: 5px;
-  font-weight: bold;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8892a4;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
-.form-group input {
+.form-group input,
+.form-group select {
   width: 100%;
-  padding: 8px 10px;
-  border: 1px solid #ccc;
-  border-radius: 5px;
+  padding: 10px 12px;
+  background: #131a2e;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: #e2e8f5;
   font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-group input:focus,
+.form-group select:focus {
+  border-color: #3b82f6;
 }
 
 button {
   width: 100%;
-  padding: 10px;
-  background-color: #1976d2;
+  padding: 11px 16px;
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
   color: #fff;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 600;
   border: none;
-  border-radius: 5px;
+  border-radius: 9px;
   cursor: pointer;
+  transition: opacity 0.2s, transform 0.15s;
+}
+
+button:hover:not(:disabled) {
+  opacity: 0.9;
+  transform: translateY(-1px);
 }
 
 button:disabled {
-  background-color: #90caf9;
+  opacity: 0.5;
   cursor: not-allowed;
 }

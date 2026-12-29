@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { Observable, BehaviorSubject, throwError } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 
@@ -38,7 +39,7 @@ export class AuthService {
 
   authState$ = this.userSubject.asObservable();
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private router: Router) {}
 
   private loadUserFromStorage(): AuthUser | null {
     try {
@@ -121,18 +122,26 @@ export class AuthService {
   }
 
   private loginRequest(payload: { email: string; password: string }): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/auth/login`, payload).pipe(
-      catchError(() =>
-        this.http.post<any>(`${this.apiUrl}/User/login`, {
-          ...payload,
-          roleId: 4
-        })
-      )
-    );
+    return this.http.post<any>(`${this.apiUrl}/User/login`, payload);
   }
 
   getUser(): AuthUser | null {
     return this.userSubject.value;
+  }
+
+  updateStoredUser(partial: Partial<AuthUser>): void {
+    const current = this.userSubject.value;
+    if (!current) return;
+    const updated: AuthUser = {
+      ...current,
+      ...partial,
+      name: `${partial.firstName ?? current.firstName ?? ''} ${partial.lastName ?? current.lastName ?? ''}`.trim()
+        || partial.username
+        || current.username
+        || current.name
+    };
+    localStorage.setItem('currentUser', JSON.stringify(updated));
+    this.userSubject.next(updated);
   }
 
   isLoggedIn(): boolean {
@@ -141,9 +150,12 @@ export class AuthService {
 
   logout(): void {
     localStorage.removeItem('currentUser');
+    localStorage.removeItem('user');
     localStorage.removeItem('token');
     sessionStorage.removeItem('currentUser');
+    sessionStorage.removeItem('token');
     this.userSubject.next(null);
+    this.router.navigate(['/login'], { replaceUrl: true });
   }
 
   private extractToken(response: any, userData: any): string | null {
@@ -221,9 +233,7 @@ export class AuthService {
   private getRoleName(roleId: number): string {
     const ROLE_MAP: Record<number, string> = {
       1: 'Admin',
-      2: 'HR',
-      3: 'Candidate',
-      4: 'Employer',
+      2: 'Candidate',
     };
     return ROLE_MAP[roleId] ?? 'Candidate';
   }

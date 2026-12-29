@@ -22,7 +22,7 @@
     <nav class="nav">
       <ng-container *ngFor="let item of filteredNavItems">
         <div class="nav-divider" *ngIf="item.divider">{{ item.dlabel }}</div>
-        <button *ngIf="!item.divider" class="nav-item" [class.active]="currentSection === item.id"
+        <button type="button" *ngIf="!item.divider" class="nav-item" [class.active]="currentSection === item.id"
           [style.--role-color]="roleConfig.color" (click)="showSection(item.id!)">
           <!-- ✅ [innerHTML] use karo taaki emojis render hon -->
           <span class="nav-icon" [innerHTML]="item.icon"></span>
@@ -33,8 +33,8 @@
     </nav>
 
     <div class="sidebar-footer">
-      <button class="btn-footer" (click)="refresh()">&#x21BB; Refresh</button>
-      <button class="btn-footer btn-logout" (click)="logout()">&#x23FB; Logout</button>
+      <button type="button" class="btn-footer" (click)="refresh()">&#x21BB; Refresh</button>
+      <button type="button" class="btn-footer btn-logout" (click)="logout()">&#x23FB; Logout</button>
     </div>
   </aside>
 
@@ -44,12 +44,12 @@
   <main class="main">
     <header class="topbar">
       <div class="topbar-left">
-        <button class="hamburger" (click)="openSidebar()">&#x2630;</button>
+        <button type="button" class="hamburger" (click)="openSidebar()">&#x2630;</button>
         <h1 class="page-title">{{ currentSectionTitle }}</h1>
       </div>
       <div class="topbar-right">
         <span class="badge" [ngClass]="roleConfig.badge">{{ currentRole }}</span>
-        <button class="btn-primary" *ngIf="currentActionText" (click)="handleTopAction()">
+        <button type="button" class="btn-primary" *ngIf="currentActionText" (click)="handleTopAction()">
           {{ currentActionText }}
         </button>
       </div>
@@ -61,6 +61,231 @@
     </div>
 
     <div class="content" *ngIf="!loading">
+
+      <!-- ====== ADMIN ALL USERS (Real User Management Component) ====== -->
+      <section *ngIf="currentSection === 'users' && isAdminOrHR()" class="section fade-in">
+        <app-user-list [embedded]="true"></app-user-list>
+      </section>
+
+      <!-- ====== ADMIN DASHBOARD OVERVIEW ====== -->
+      <section *ngIf="currentSection === 'overview' && isAdminOrHR()" class="section fade-in adm-wrap">
+
+        <!-- Hero Welcome Banner -->
+        <div class="adm-hero">
+          <div class="adm-hero-text">
+            <span class="adm-eyebrow">RECRUITMENT CONTROL CENTER</span>
+            <h2>Welcome back, {{ user?.firstName || user?.name }}</h2>
+            <p>Live overview of users, interviews, experience records, and candidate results.</p>
+          </div>
+          <div class="adm-hero-actions">
+            <button type="button" class="adm-btn-primary" (click)="goToUsers()">Open User Management →</button>
+            <button type="button" class="adm-btn-ghost" (click)="goToSectionRoute('/interview-schedule/add')">+ Schedule Interview</button>
+          </div>
+        </div>
+
+        <!-- KPI Grid -->
+        <div class="adm-kpi-grid">
+          <button type="button" class="adm-kpi kpi-blue" (click)="goToUsers()">
+            <div class="adm-kpi-top">
+              <span class="adm-kpi-label">Total Users</span>
+              <span class="adm-kpi-icon">&#x1F465;</span>
+            </div>
+            <div class="adm-kpi-val">{{ adminTotalUsers }}</div>
+            <div class="adm-kpi-sub">{{ candidateCount }} Candidates · {{ adminCount }} Admins</div>
+          </button>
+
+          <button type="button" class="adm-kpi kpi-emerald" (click)="goToUsers()">
+            <div class="adm-kpi-top">
+              <span class="adm-kpi-label">Candidates</span>
+              <span class="adm-kpi-icon">&#x1F393;</span>
+            </div>
+            <div class="adm-kpi-val">{{ candidateCount }}</div>
+            <div class="adm-kpi-sub">{{ candidateRolePct }}% of total users</div>
+          </button>
+
+          <button type="button" class="adm-kpi kpi-violet" (click)="goToUsers()">
+            <div class="adm-kpi-top">
+              <span class="adm-kpi-label">Admins</span>
+              <span class="adm-kpi-icon">&#x1F6E1;</span>
+            </div>
+            <div class="adm-kpi-val">{{ adminCount }}</div>
+            <div class="adm-kpi-sub">{{ adminRolePct }}% of total users</div>
+          </button>
+
+          <button type="button" class="adm-kpi kpi-amber" (click)="goToSectionRoute('/interview-schedule/list')">
+            <div class="adm-kpi-top">
+              <span class="adm-kpi-label">Interviews</span>
+              <span class="adm-kpi-icon">&#x1F4C5;</span>
+            </div>
+            <div class="adm-kpi-val">{{ adminTotalInterviews }}</div>
+            <div class="adm-kpi-sub">{{ adminScheduledInterviews }} Scheduled · {{ adminCompletedInterviews }} Done</div>
+          </button>
+
+          <button type="button" class="adm-kpi kpi-cyan" (click)="goToSectionRoute('/results')">
+            <div class="adm-kpi-top">
+              <span class="adm-kpi-label">Results</span>
+              <span class="adm-kpi-icon">&#x1F4CB;</span>
+            </div>
+            <div class="adm-kpi-val">{{ adminTotalResults }}</div>
+            <div class="adm-kpi-sub">{{ adminPassRatePct }}% Pass rate · Avg {{ adminAvgTotal }}</div>
+          </button>
+        </div>
+
+        <!-- Analytics Row -->
+        <div class="adm-two-col">
+          <div class="card adm-panel">
+            <div class="card-head">
+              <h3>Candidate Pipeline Status</h3>
+              <span class="adm-chip">{{ adminTotalUsers }} users</span>
+            </div>
+            <div class="adm-bars">
+              <div class="adm-bar-row" *ngFor="let st of userStatusBreakdown">
+                <div class="adm-bar-meta">
+                  <span class="adm-bar-lbl">{{ st.label }}</span>
+                  <span class="adm-bar-num">{{ st.count }} ({{ st.pct }}%)</span>
+                </div>
+                <div class="adm-track">
+                  <div class="adm-fill" [ngClass]="st.color" [style.width.%]="st.pct"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card adm-panel">
+            <div class="card-head">
+              <h3>Results &amp; Role Breakdown</h3>
+              <button type="button" class="btn-add" (click)="goToSectionRoute('/results')">View Results</button>
+            </div>
+            <div class="adm-score-grid">
+              <div class="adm-score-card">
+                <div class="adm-score-num c-blue">{{ adminAvgTech }}</div>
+                <div class="adm-score-lbl">Avg Technical</div>
+              </div>
+              <div class="adm-score-card">
+                <div class="adm-score-num c-violet">{{ adminAvgHr }}</div>
+                <div class="adm-score-lbl">Avg HR</div>
+              </div>
+              <div class="adm-score-card">
+                <div class="adm-score-num c-green">{{ adminPassedResults }}</div>
+                <div class="adm-score-lbl">Passed</div>
+              </div>
+              <div class="adm-score-card">
+                <div class="adm-score-num c-red">{{ adminFailedResults }}</div>
+                <div class="adm-score-lbl">Failed</div>
+              </div>
+            </div>
+            <div class="adm-bars adm-bars-tight">
+              <div class="adm-bar-row">
+                <div class="adm-bar-meta">
+                  <span class="adm-bar-lbl">Candidates</span>
+                  <span class="adm-bar-num">{{ candidateCount }} ({{ candidateRolePct }}%)</span>
+                </div>
+                <div class="adm-track">
+                  <div class="adm-fill bar-green" [style.width.%]="candidateRolePct"></div>
+                </div>
+              </div>
+              <div class="adm-bar-row">
+                <div class="adm-bar-meta">
+                  <span class="adm-bar-lbl">Admins</span>
+                  <span class="adm-bar-num">{{ adminCount }} ({{ adminRolePct }}%)</span>
+                </div>
+                <div class="adm-track">
+                  <div class="adm-fill bar-violet" [style.width.%]="adminRolePct"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Activity Row -->
+        <div class="adm-two-col">
+          <div class="card">
+            <div class="card-head">
+              <h3>Recent Users</h3>
+              <button type="button" class="btn-add" (click)="goToUsers()">View All →</button>
+            </div>
+            <div class="empty-state sm" *ngIf="recentUsers.length === 0">
+              <p>No users found.</p>
+            </div>
+            <div class="adm-list" *ngIf="recentUsers.length > 0">
+              <div class="adm-list-row" *ngFor="let u of recentUsers">
+                <div class="user-cell">
+                  <div class="avatar-xs" [style.background]="ROLE_CONFIG[u.role].grad">
+                    {{ getInitials(u.name) }}
+                  </div>
+                  <div class="adm-list-meta">
+                    <div class="adm-list-title">{{ u.name }}</div>
+                    <div class="adm-list-sub">{{ u.email }}</div>
+                  </div>
+                </div>
+                <div class="adm-list-badges">
+                  <span class="badge" [ngClass]="ROLE_CONFIG[u.role].badge">{{ u.role }}</span>
+                  <span class="badge" [ngClass]="getUserInterviewStatusClass($any(u).interviewStatus)">
+                    {{ getUserInterviewStatusLabel($any(u).interviewStatus) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Recent Interviews</h3>
+              <button type="button" class="btn-add" (click)="goToSectionRoute('/interview-schedule/list')">View All →</button>
+            </div>
+            <div class="empty-state sm" *ngIf="recentInterviews.length === 0">
+              <p>No interviews scheduled.</p>
+            </div>
+            <div class="adm-list" *ngIf="recentInterviews.length > 0">
+              <div class="adm-list-row" *ngFor="let iv of recentInterviews">
+                <div class="user-cell">
+                  <div class="avatar-xs adm-iv-avatar">{{ interviewInitials(iv.interviewTitle) }}</div>
+                  <div class="adm-list-meta">
+                    <div class="adm-list-title">{{ iv.interviewTitle }}</div>
+                    <div class="adm-list-sub">{{ iv.interviewBy || '—' }} · {{ formatInterviewDate(iv.interviewDateTime) }}</div>
+                  </div>
+                </div>
+                <span class="badge" [ngClass]="getInterviewStatusClass(iv.status)">
+                  {{ getInterviewStatusLabel(iv.status) }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="adm-quick-grid">
+          <button type="button" class="adm-quick" (click)="goToUsers()">
+            <span class="adm-quick-ico">&#x1F465;</span>
+            <div>
+              <div class="adm-quick-title">User Management</div>
+              <div class="adm-quick-sub">Edit users, data, passwords &amp; roles</div>
+            </div>
+          </button>
+          <button type="button" class="adm-quick" (click)="goToSectionRoute('/experience/list')">
+            <span class="adm-quick-ico">&#x1F4BC;</span>
+            <div>
+              <div class="adm-quick-title">Experience ({{ adminExperienceCount }})</div>
+              <div class="adm-quick-sub">Browse all work experience entries</div>
+            </div>
+          </button>
+          <button type="button" class="adm-quick" (click)="goToSectionRoute('/interview-schedule/list')">
+            <span class="adm-quick-ico">&#x1F4C5;</span>
+            <div>
+              <div class="adm-quick-title">Interview Schedule</div>
+              <div class="adm-quick-sub">Manage all scheduled interviews</div>
+            </div>
+          </button>
+          <button type="button" class="adm-quick" (click)="goToSectionRoute('/results')">
+            <span class="adm-quick-ico">&#x1F4CB;</span>
+            <div>
+              <div class="adm-quick-title">Results &amp; Scores</div>
+              <div class="adm-quick-sub">Track technical &amp; HR evaluations</div>
+            </div>
+          </button>
+        </div>
+
+      </section>
 
       <!-- ====== PROFILE ====== -->
       <section *ngIf="currentSection === 'profile'" class="section fade-in">
@@ -193,12 +418,12 @@
         <div class="card">
           <div class="card-head">
             <h3>Education Records</h3>
-            <button class="btn-add" (click)="goToEducation()">+ Add Education</button>
+            <button type="button" class="btn-add" (click)="goToEducation()">+ Add Education</button>
           </div>
           <div class="empty-state" *ngIf="educationList.length === 0">
             <div class="empty-icon">&#x1F393;</div>
             <p>No education records found.</p>
-            <button class="btn-primary" (click)="goToEducation()">Add your first education</button>
+            <button type="button" class="btn-primary" (click)="goToEducation()">Add your first education</button>
           </div>
           <div class="table-wrap" *ngIf="educationList.length > 0">
             <table>
@@ -222,10 +447,10 @@
                   <td>{{ edu.boardUniversity || '—' }}</td>
                   <td>{{ edu.startYear }} - {{ edu.endYear }}</td>
                   <td class="td-action-col">
-                    <button class="btn-action btn-update" (click)="editEducation(edu.educationId)">Update</button>
+                    <button type="button" class="btn-action btn-update" (click)="editEducation(edu.educationId)">Update</button>
                   </td>
                   <td class="td-action-col">
-                    <button class="btn-action btn-delete" [disabled]="deletingId === edu.educationId"
+                    <button type="button" class="btn-action btn-delete" [disabled]="deletingId === edu.educationId"
                       (click)="deleteEducation(edu.educationId)">
                       {{ deletingId === edu.educationId ? '...' : 'Delete' }}
                     </button>
@@ -242,12 +467,12 @@
         <div class="card">
           <div class="card-head">
             <h3>Skills</h3>
-            <button class="btn-add" (click)="goToSkills()">+ Add Skill</button>
+            <button type="button" class="btn-add" (click)="goToSkills()">+ Add Skill</button>
           </div>
           <div class="empty-state" *ngIf="skillsList.length === 0">
             <div class="empty-icon">&#x2699;</div>
             <p>No skills added yet.</p>
-            <button class="btn-primary" (click)="goToSkills()">Add your first skill</button>
+            <button type="button" class="btn-primary" (click)="goToSkills()">Add your first skill</button>
           </div>
           <div class="table-wrap" *ngIf="skillsList.length > 0">
             <table>
@@ -280,10 +505,10 @@
                     </div>
                   </td>
                   <td class="td-action-col">
-                    <button class="btn-action btn-update" (click)="editSkill(sk.id)">Update</button>
+                    <button type="button" class="btn-action btn-update" (click)="editSkill(sk.id)">Update</button>
                   </td>
                   <td class="td-action-col">
-                    <button class="btn-action btn-delete" [disabled]="deletingId === sk.id"
+                    <button type="button" class="btn-action btn-delete" [disabled]="deletingId === sk.id"
                       (click)="deleteSkill(sk.id)">
                       {{ deletingId === sk.id ? '...' : 'Delete' }}
                     </button>
@@ -300,12 +525,12 @@
         <div class="card">
           <div class="card-head">
             <h3>Documents</h3>
-            <button class="btn-add" (click)="goToDocuments()">+ Upload Document</button>
+            <button type="button" class="btn-add" (click)="goToDocuments()">+ Upload Document</button>
           </div>
           <div class="empty-state" *ngIf="documentList.length === 0">
             <div class="empty-icon">📁</div>
             <p>No documents uploaded yet.</p>
-            <button class="btn-primary" (click)="goToDocuments()">Upload your first document</button>
+            <button type="button" class="btn-primary" (click)="goToDocuments()">Upload your first document</button>
           </div>
           <div class="table-wrap" *ngIf="documentList.length > 0">
             <table>
@@ -326,8 +551,8 @@
                   <td><span class="type-tag">{{ doc.type || 'Document' }}</span></td>
                   <td class="td-muted">{{ doc.uploadedAt ? (doc.uploadedAt | date:'dd MMM yyyy') : 'Not specified' }}</td>
                   <td class="td-action-col">
-                    <button class="btn-action btn-update" (click)="editDocument(doc.documentId)">Edit</button>
-                    <button class="btn-action btn-delete" [disabled]="deletingId === doc.documentId"
+                    <button type="button" class="btn-action btn-update" (click)="editDocument(doc.documentId)">Edit</button>
+                    <button type="button" class="btn-action btn-delete" [disabled]="deletingId === doc.documentId"
                       (click)="deleteDocument(doc.documentId)">
                       {{ deletingId === doc.documentId ? '...' : 'Delete' }}
                     </button>
@@ -344,12 +569,12 @@
         <div class="card">
           <div class="card-head">
             <h3>Work Experience</h3>
-            <button class="btn-add" (click)="goToExperience()">+ Add Experience</button>
+            <button type="button" class="btn-add" (click)="goToExperience()">+ Add Experience</button>
           </div>
           <div class="empty-state" *ngIf="experienceList.length === 0">
             <div class="empty-icon">&#x1F4BC;</div>
             <p>No experience records yet.</p>
-            <button class="btn-primary" (click)="goToExperience()">Add your first experience</button>
+            <button type="button" class="btn-primary" (click)="goToExperience()">Add your first experience</button>
           </div>
           <div class="table-wrap" *ngIf="experienceList.length > 0">
             <table>
@@ -373,10 +598,10 @@
                   <td class="td-muted">{{ exp.duration }}</td>
                   <td class="td-desc">{{ exp.description || '—' }}</td>
                   <td class="td-action-col">
-                    <button class="btn-action btn-update" (click)="editExperience(exp.id)">Update</button>
+                    <button type="button" class="btn-action btn-update" (click)="editExperience(exp.id)">Update</button>
                   </td>
                   <td class="td-action-col">
-                    <button class="btn-action btn-delete" [disabled]="deletingId === exp.id"
+                    <button type="button" class="btn-action btn-delete" [disabled]="deletingId === exp.id"
                       (click)="deleteExperience(exp.id)">
                       {{ deletingId === exp.id ? '...' : 'Delete' }}
                     </button>
@@ -416,8 +641,8 @@
           <div class="card-head">
             <h3>Interview Schedule</h3>
             <div class="btn-row-wrap">
-              <button class="btn-add" (click)="goToInterviewSchedule()">+ Schedule Interview</button>
-              <button class="btn-add" (click)="goToInterviewScheduleList()">View All</button>
+              <button type="button" class="btn-add" (click)="goToInterviewSchedule()">+ Schedule Interview</button>
+              <button type="button" class="btn-add" (click)="goToInterviewScheduleList()">View All</button>
             </div>
           </div>
 
@@ -425,7 +650,7 @@
           <div class="empty-state" *ngIf="interviewList.length === 0">
             <div class="empty-icon">&#x1F4C5;</div>
             <p>No interviews scheduled yet.</p>
-            <button class="btn-primary" (click)="goToInterviewSchedule()">Schedule First Interview</button>
+            <button type="button" class="btn-primary" (click)="goToInterviewSchedule()">Schedule First Interview</button>
           </div>
 
           <!-- TABLE -->
@@ -464,10 +689,10 @@
                     {{ iv.comments || '—' }}
                   </td>
                   <td class="td-action-col">
-                    <button class="btn-action btn-update" (click)="editInterview(iv.id)">Update</button>
+                    <button type="button" class="btn-action btn-update" (click)="editInterview(iv.id)">Update</button>
                   </td>
                   <td class="td-action-col">
-                    <button class="btn-action btn-delete"
+                    <button type="button" class="btn-action btn-delete"
                       [disabled]="deletingId === iv.id"
                       (click)="deleteInterview(iv.id)">
                       {{ deletingId === iv.id ? '...' : 'Delete' }}
@@ -486,12 +711,12 @@
         <div class="card">
           <div class="card-head">
             <h3>Results</h3>
-            <button class="btn-add" *ngIf="isAdminOrHR()" (click)="goToResults()">+ Add Result</button>
+            <button type="button" class="btn-add" *ngIf="isAdminOrHR()" (click)="goToResults()">+ Add Result</button>
           </div>
           <div class="empty-state" *ngIf="resultList.length === 0">
             <div class="empty-icon">&#x1F4D0;</div>
             <p>No results found.</p>
-            <button *ngIf="isAdminOrHR()" class="btn-primary" (click)="goToResults()">Add your first result</button>
+            <button type="button" *ngIf="isAdminOrHR()" class="btn-primary" (click)="goToResults()">Add your first result</button>
           </div>
           <div class="table-wrap" *ngIf="resultList.length > 0">
             <table>
@@ -515,10 +740,10 @@
                   <td>{{ result.hr_marks }}</td>
                   <td class="td-total">{{ result.technical_marks + result.hr_marks }}</td>
                   <td class="td-action-col">
-                    <button class="btn-action btn-update" (click)="editResult(result.result_id)">Update</button>
+                    <button type="button" class="btn-action btn-update" (click)="editResult(result.result_id)">Update</button>
                   </td>
                   <td class="td-action-col">
-                    <button class="btn-action btn-delete" [disabled]="deletingId === result.result_id"
+                    <button type="button" class="btn-action btn-delete" [disabled]="deletingId === result.result_id"
                       (click)="deleteResult(result.result_id)">
                       {{ deletingId === result.result_id ? '...' : 'Delete' }}
                     </button>
@@ -527,247 +752,6 @@
               </tbody>
             </table>
           </div>
-        </div>
-      </section>
-
-      <!-- ====== ALL USERS (Admin / HR only) ====== -->
-      <section *ngIf="currentSection === 'users' && isAdminOrHR()" class="section fade-in">
-        <div class="card">
-          <div class="card-head">
-            <h3>All Users</h3>
-            <button class="btn-add btn-add-danger" (click)="goToAddUser()">+ Add User</button>
-          </div>
-
-          <div class="filter-bar">
-            <input class="filter-input" placeholder="Search name or email..." [value]="userSearchTerm"
-              (input)="onUserSearch($event)">
-            <select class="filter-sel" title="Filter by role" [value]="userRoleFilter" (change)="onRoleFilter($event)">
-              <option value="">All Roles</option>
-              <option>Admin</option>
-              <option>HR</option>
-              <option>Employer</option>
-              <option>Candidate</option>
-            </select>
-            <select class="filter-sel" title="Filter by status" [value]="userStatusFilter" (change)="onStatusFilter($event)">
-              <option value="">All Status</option>
-              <option>Active</option>
-              <option>Inactive</option>
-              <option>Pending</option>
-            </select>
-            <span class="result-count">
-              {{ filteredUsers.length }} user{{ filteredUsers.length !== 1 ? 's' : '' }}
-            </span>
-          </div>
-
-          <div class="empty-state" *ngIf="filteredUsers.length === 0">
-            <div class="empty-icon">&#x1F465;</div>
-            <p>{{ allUsers.length === 0 ? 'No users found.' : 'No users match your filters.' }}</p>
-          </div>
-
-          <div class="table-wrap" *ngIf="filteredUsers.length > 0">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Education</th>
-                  <th>Skills</th>
-                  <th>Experience</th>
-                  <th>Documents</th>
-                  <th>Update</th>
-                  <th>Delete</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let u of filteredUsers; trackBy: trackById">
-                  <td class="td-num">#{{ u.id }}</td>
-                  <td>
-                    <div class="user-cell">
-                      <div class="avatar-xs" [style.background]="ROLE_CONFIG[u.role].grad || '#555'">
-                        {{ getInitials(u.name) }}
-                      </div>
-                      <span class="td-main">{{ u.name }}</span>
-                    </div>
-                  </td>
-                  <td class="td-muted">{{ u.email }}</td>
-                  <td>
-                    <span class="badge" [ngClass]="ROLE_CONFIG[u.role].badge || 'badge-green'">
-                      {{ u.role }}
-                    </span>
-                  </td>
-                  <td>
-                    <span class="status-dot" [class.dot-green]="!u.status || u.status === 'Active'"
-                      [class.dot-red]="u.status === 'Inactive'" [class.dot-amber]="u.status === 'Pending'">
-                    </span>
-                    {{ u.status || 'Active' }}
-                  </td>
-                  <td class="td-center">
-                    <button class="btn-data-link" (click)="viewUserData(u, 'education')">
-                      {{ getUserDataCount(u.id, 'education') }} Edu
-                    </button>
-                  </td>
-                  <td class="td-center">
-                    <button class="btn-data-link" (click)="viewUserData(u, 'skills')">
-                      {{ getUserDataCount(u.id, 'skills') }} Skills
-                    </button>
-                  </td>
-                  <td class="td-center">
-                    <button class="btn-data-link" (click)="viewUserData(u, 'experience')">
-                      {{ getUserDataCount(u.id, 'experience') }} Exp
-                    </button>
-                  </td>
-                  <td class="td-center">
-                    <button class="btn-data-link" (click)="viewUserData(u, 'documents')">
-                      {{ getUserDataCount(u.id, 'documents') }} Docs
-                    </button>
-                  </td>
-                  <td class="td-action-col">
-                    <button class="btn-action btn-update" (click)="editUser(u.id)">Table Update</button>
-                  </td>
-                  <td class="td-action-col">
-                    <button class="btn-action btn-delete" [disabled]="deletingId === u.id" (click)="deleteUser(u.id)">
-                      {{ deletingId === u.id ? '...' : 'Table Delete' }}
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Sub-panel for selected user's data -->
-        <div class="sub-panel fade-in" *ngIf="selectedUserForData">
-          <div class="sub-panel-head">
-            <div class="sub-panel-title">
-              <span class="avatar-xs" [style.background]="ROLE_CONFIG[selectedUserForData.role].grad || '#555'">
-                {{ getInitials(selectedUserForData.name) }}
-              </span>
-              <strong>{{ selectedUserForData.name }}</strong>
-              <span class="sub-tab-label">— {{ toTitleCase(subDataTab) }}</span>
-            </div>
-            <div class="sub-tab-bar">
-              <button *ngFor="let tab of subTabs" class="sub-tab" [class.active]="subDataTab === tab"
-                (click)="switchSubTab(tab)">
-                {{ toTitleCase(tab) }}
-              </button>
-            </div>
-            <button class="drawer-close" (click)="closeSubPanel()">&#x2715;</button>
-          </div>
-
-          <!-- Education sub-table -->
-          <div *ngIf="subDataTab === 'education'">
-            <div class="empty-state sm" *ngIf="subEducation.length === 0"><p>No education records.</p></div>
-            <div class="table-wrap" *ngIf="subEducation.length > 0">
-              <table>
-                <thead>
-                  <tr>
-                    <th>#</th><th>Degree</th><th>School/College</th><th>Board/University</th><th>Duration</th><th>Update</th><th>Delete</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let edu of subEducation; let i = index" [class.deleting]="deletingId === edu.educationId">
-                    <td class="td-num">{{ i + 1 }}</td>
-                    <td class="td-main">{{ edu.degree }}</td>
-                    <td>{{ edu.schoolCollege }}</td>
-                    <td>{{ edu.boardUniversity || '—' }}</td>
-                    <td>{{ edu.startYear }} - {{ edu.endYear }}</td>
-                    <td class="td-action-col"><button class="btn-action btn-update" (click)="editEducation(edu.educationId)">Update</button></td>
-                    <td class="td-action-col">
-                      <button class="btn-action btn-delete" [disabled]="deletingId === edu.educationId" (click)="deleteSubEducation(edu.educationId)">
-                        {{ deletingId === edu.educationId ? '...' : 'Delete' }}
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Skills sub-table -->
-          <div *ngIf="subDataTab === 'skills'">
-            <div class="empty-state sm" *ngIf="subSkills.length === 0"><p>No skills records.</p></div>
-            <div class="table-wrap" *ngIf="subSkills.length > 0">
-              <table>
-                <thead>
-                  <tr><th>#</th><th>Skill</th><th>Level</th><th>Proficiency</th><th>Update</th><th>Delete</th></tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let sk of subSkills; let i = index" [class.deleting]="deletingId === sk.id">
-                    <td class="td-num">{{ i + 1 }}</td>
-                    <td class="td-main">{{ sk.name }}</td>
-                    <td><span class="level-badge" [style.color]="getSkillLevelColor(sk.level)" [style.border-color]="getSkillLevelColor(sk.level)">{{ sk.level }}</span></td>
-                    <td class="td-bar"><div class="skill-bar-wrap"><div class="skill-bar-fill" [style.width]="getSkillLevelWidth(sk.level)" [style.background]="getSkillLevelColor(sk.level)"></div></div></td>
-                    <td class="td-action-col"><button class="btn-action btn-update" (click)="editSkill(sk.id)">Update</button></td>
-                    <td class="td-action-col">
-                      <button class="btn-action btn-delete" [disabled]="deletingId === sk.id" (click)="deleteSubSkill(sk.id)">
-                        {{ deletingId === sk.id ? '...' : 'Delete' }}
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Experience sub-table -->
-          <div *ngIf="subDataTab === 'experience'">
-            <div class="empty-state sm" *ngIf="subExperience.length === 0"><p>No experience records.</p></div>
-            <div class="table-wrap" *ngIf="subExperience.length > 0">
-              <table>
-                <thead>
-                  <tr><th>#</th><th>Position</th><th>Company</th><th>Duration</th><th>Update</th><th>Delete</th></tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let exp of subExperience; let i = index" [class.deleting]="deletingId === exp.id">
-                    <td class="td-num">{{ i + 1 }}</td>
-                    <td class="td-main">{{ exp.position }}</td>
-                    <td>{{ exp.company }}</td>
-                    <td class="td-muted">{{ exp.duration }}</td>
-                    <td class="td-action-col"><button class="btn-action btn-update" (click)="editExperience(exp.id)">Update</button></td>
-                    <td class="td-action-col">
-                      <button class="btn-action btn-delete" [disabled]="deletingId === exp.id" (click)="deleteSubExperience(exp.id)">
-                        {{ deletingId === exp.id ? '...' : 'Delete' }}
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Documents sub-table -->
-          <div *ngIf="subDataTab === 'documents'">
-            <div class="empty-state sm" *ngIf="subDocuments.length === 0"><p>No documents uploaded.</p></div>
-            <div class="table-wrap" *ngIf="subDocuments.length > 0">
-              <table>
-                <thead>
-                  <tr><th>#</th><th>Document Name</th><th>Type</th><th>Uploaded</th><th>View</th><th>Update</th><th>Delete</th></tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let doc of subDocuments; let i = index" [class.deleting]="deletingId === doc.documentId">
-                    <td class="td-num">{{ i + 1 }}</td>
-                    <td class="td-main">{{ doc.documentName }}</td>
-                    <td><span class="type-tag">{{ doc.type || 'Document' }}</span></td>
-                    <td class="td-muted">{{ doc.uploadedAt ? (doc.uploadedAt | date:'dd MMM yyyy') : 'Not specified' }}</td>
-                    <td class="td-action-col">
-                      <a *ngIf="doc.url" [href]="doc.url" target="_blank" class="btn-action btn-view">View</a>
-                      <span *ngIf="!doc.url" class="td-muted">—</span>
-                    </td>
-                    <td class="td-action-col"><button class="btn-action btn-update" (click)="editDocument(doc.documentId)">Update</button></td>
-                    <td class="td-action-col">
-                      <button class="btn-action btn-delete" [disabled]="deletingId === doc.documentId" (click)="deleteSubDocument(doc.documentId)">
-                        {{ deletingId === doc.documentId ? '...' : 'Delete' }}
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
         </div>
       </section>
 

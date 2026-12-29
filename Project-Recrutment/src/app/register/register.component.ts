@@ -54,7 +54,7 @@ export class RegisterComponent {
       ...this.registerForm.value,
       countryId: Number(this.registerForm.value.countryId),
       stateId: Number(this.registerForm.value.stateId),
-      roleId: 4, // Default to Candidate role
+      roleId: 2, // Default to Candidate role
       totalExperience: Number(this.registerForm.value.totalExperience),
       offerCTC: Number(this.registerForm.value.offerCTC)
     };

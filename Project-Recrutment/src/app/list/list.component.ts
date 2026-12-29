@@ -45,7 +45,7 @@ export class ListComponent implements OnInit {
 
   // Custom mapping function to handle the API response structure
   private mapUserFromAPI(raw: any): AuthUser {
-    const roleId = raw.roleId ?? raw.RoleId ?? 4;
+    const roleId = raw.roleId ?? raw.RoleId ?? 2;
     const firstName = raw.firstName ?? raw.FirstName ?? '';
     const lastName = raw.lastName ?? raw.LastName ?? '';
     return {
@@ -73,10 +73,8 @@ export class ListComponent implements OnInit {
 
   private getRoleName(roleId: number): string {
     const ROLE_MAP: Record<number, string> = {
-      1: 'HR',
-      2: 'Admin',
-      3: 'Employer',
-      4: 'Candidate'
+      1: 'Admin',
+      2: 'Candidate'
     };
     return ROLE_MAP[roleId] ?? 'Candidate';
   }

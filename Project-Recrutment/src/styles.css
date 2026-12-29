@@ -1,50 +1,72 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global reset & cohesive dark theme base */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: #080c14;
+  color: #e2e8f5;
+  color-scheme: dark;
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #080c14; }
+::-webkit-scrollbar-thumb { background: #26314a; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #364566; }
 
 /* Back button styles for skill and result lists */
 .back-section {
   margin-top: 20px;
   padding: 20px 0;
-  border-top: 1px solid #dee2e6;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .back-section .btn-secondary {
-  background-color: #6c757d;
-  border-color: #6c757d;
-  color: white;
-  padding: 8px 16px;
-  border-radius: 4px;
+  background-color: #1e293b;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f5;
+  padding: 9px 18px;
+  border-radius: 9px;
   font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
 }
 
 .back-section .btn-secondary:hover {
-  background-color: #5a6268;
-  border-color: #545b62;
+  background-color: #293548;
+  border-color: rgba(96, 165, 250, 0.4);
   transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .back-section .btn-secondary:active {
   transform: translateY(0);
-  box-shadow: none;
 }
 
 /* Large button styles for add result button */
 .btn-large {
   padding: 12px 24px;
-  font-size: 16px;
-  border-radius: 6px;
+  font-size: 15px;
+  border-radius: 9px;
   font-weight: 600;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  box-shadow: 0 6px 18px rgba(59, 130, 246, 0.28);
 }
 
 .btn-large:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 8px rgba(0,0,0,0.15);
+  box-shadow: 0 8px 22px rgba(59, 130, 246, 0.36);
 }
 
 .btn-large:active {
   transform: translateY(0);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }

@@ -39,7 +39,7 @@ export class SkillService {
     }
     
     // Add more detailed error handling
-    return this.http.post<ApiResponse>(`${this.base}/Insert`, skill, this.getHeaders()).pipe(
+    return this.http.post<ApiResponse>(`${this.base}/Insert`, skill, { ...this.getHeaders(), responseType: 'text' as 'json' }).pipe(
       tap(response => {
         console.log('=== INSERT SUCCESS ===');
         console.log('Response:', response);
@@ -81,7 +81,7 @@ export class SkillService {
     console.log('Headers:', this.getHeaders());
     console.log('Request body:', JSON.stringify(skill));
     
-    return this.http.put<ApiResponse>(`${this.base}/Update`, skill, this.getHeaders()).pipe(
+    return this.http.put<ApiResponse>(`${this.base}/Update`, skill, { ...this.getHeaders(), responseType: 'text' as 'json' }).pipe(
       tap(response => {
         console.log('=== UPDATE SUCCESS ===');
         console.log('Response:', response);
@@ -115,7 +115,7 @@ export class SkillService {
     console.log('Deleting skill with ID:', id);
     console.log('API URL:', `${this.base}/Delete/${id}`);
     
-    return this.http.delete<ApiResponse>(`${this.base}/Delete/${id}`, this.getHeaders()).pipe(
+    return this.http.delete<ApiResponse>(`${this.base}/Delete/${id}`, { ...this.getHeaders(), responseType: 'text' as 'json' }).pipe(
       tap(response => console.log('Delete response:', response)),
       catchError(error => {
         console.error('Delete error:', error);

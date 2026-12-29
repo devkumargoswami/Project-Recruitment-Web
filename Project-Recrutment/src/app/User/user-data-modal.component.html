@@ -1,0 +1,386 @@
+<div class="udm-overlay" *ngIf="user" (click)="close()">
+  <div class="udm-box" (click)="$event.stopPropagation()">
+
+    <div class="udm-head">
+      <div class="udm-user">
+        <div class="udm-avatar">{{ (user.firstName ? user.firstName[0] : (user.username ? user.username[0] : '?')) | uppercase }}</div>
+        <div>
+          <h3>{{ user.firstName }} {{ user.lastName }}</h3>
+          <p>{{ user.email }} · ID #{{ user.id }}</p>
+        </div>
+      </div>
+      <button type="button" class="udm-close" (click)="close()">✕</button>
+    </div>
+
+    <div class="udm-tabs">
+      <button type="button" *ngFor="let t of tabs" class="udm-tab"
+        [class.active]="activeTab === t.id" (click)="selectTab(t.id)">
+        {{ t.label }}
+      </button>
+    </div>
+
+    <div class="udm-feedback" *ngIf="feedback"
+      [class.ok]="feedback.type === 'success'"
+      [class.err]="feedback.type === 'error'">
+      {{ feedback.message }}
+    </div>
+
+    <div class="udm-body">
+      <div class="udm-toolbar">
+        <h4>{{ activeTab | titlecase }}</h4>
+        <button type="button" class="udm-btn udm-btn-add" *ngIf="!showForm" (click)="openAdd()">
+          ＋ Add {{ activeTab === 'interviews' ? 'Interview' : (activeTab === 'results' ? 'Result' : (activeTab | titlecase)) }}
+        </button>
+      </div>
+
+      <div class="udm-loading" *ngIf="loading">Loading...</div>
+
+      <!-- ═══ EDUCATION ═══ -->
+      <ng-container *ngIf="activeTab === 'education' && !loading">
+        <div class="udm-form" *ngIf="showForm">
+          <div class="udm-grid">
+            <div class="udm-field">
+              <label for="eduLevel">Level</label>
+              <select id="eduLevel" [(ngModel)]="eduForm.educationLevelId">
+                <option *ngFor="let l of educationLevels" [value]="l.id">{{ l.name }}</option>
+              </select>
+            </div>
+            <div class="udm-field">
+              <label for="eduDegree">Degree *</label>
+              <input id="eduDegree" type="text" [(ngModel)]="eduForm.degree" placeholder="e.g. B.Tech CS">
+            </div>
+            <div class="udm-field">
+              <label for="eduSchool">School / College *</label>
+              <input id="eduSchool" type="text" [(ngModel)]="eduForm.schoolCollege" placeholder="College name">
+            </div>
+            <div class="udm-field">
+              <label for="eduBoard">Board / University *</label>
+              <input id="eduBoard" type="text" [(ngModel)]="eduForm.boardUniversity" placeholder="University name">
+            </div>
+            <div class="udm-field">
+              <label for="eduSM">Start Month</label>
+              <select id="eduSM" [(ngModel)]="eduForm.startMonth">
+                <option *ngFor="let m of months" [value]="m.id">{{ m.name }}</option>
+              </select>
+            </div>
+            <div class="udm-field">
+              <label for="eduSY">Start Year</label>
+              <input id="eduSY" type="number" [(ngModel)]="eduForm.startYear">
+            </div>
+            <div class="udm-field" *ngIf="!eduForm.isContinue">
+              <label for="eduEM">End Month</label>
+              <select id="eduEM" [(ngModel)]="eduForm.endMonth">
+                <option *ngFor="let m of months" [value]="m.id">{{ m.name }}</option>
+              </select>
+            </div>
+            <div class="udm-field" *ngIf="!eduForm.isContinue">
+              <label for="eduEY">End Year</label>
+              <input id="eduEY" type="number" [(ngModel)]="eduForm.endYear">
+            </div>
+          </div>
+          <label class="udm-check">
+            <input type="checkbox" [(ngModel)]="eduForm.isContinue"> Currently pursuing
+          </label>
+          <div class="udm-form-actions">
+            <button type="button" class="udm-btn udm-btn-ghost" (click)="cancelForm()">Cancel</button>
+            <button type="button" class="udm-btn udm-btn-save" [disabled]="saving" (click)="saveEducation()">
+              {{ editingId ? 'Update' : 'Save' }}
+            </button>
+          </div>
+        </div>
+
+        <p class="udm-empty" *ngIf="educationList.length === 0 && !showForm">No education records.</p>
+        <div class="udm-table-wrap" *ngIf="educationList.length > 0">
+          <table class="udm-table">
+            <thead>
+              <tr>
+                <th scope="col">Level</th>
+                <th scope="col">Degree</th>
+                <th scope="col">College</th>
+                <th scope="col">University</th>
+                <th scope="col">Duration</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let edu of educationList">
+                <td>{{ levelName(edu.educationLevelId) }}</td>
+                <td class="strong">{{ edu.degree }}</td>
+                <td>{{ edu.schoolCollege }}</td>
+                <td>{{ edu.boardUniversity }}</td>
+                <td>{{ monthName(edu.startMonth) }} {{ edu.startYear }} – {{ edu.isContinue ? 'Present' : (monthName(edu.endMonth) + ' ' + edu.endYear) }}</td>
+                <td class="acts">
+                  <button type="button" class="udm-sm udm-edit" (click)="openEditEducation(edu)">Edit</button>
+                  <button type="button" class="udm-sm udm-del" (click)="deleteItem('education', getEduId(edu))">Delete</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+
+      <!-- ═══ SKILLS ═══ -->
+      <ng-container *ngIf="activeTab === 'skills' && !loading">
+        <div class="udm-form" *ngIf="showForm">
+          <div class="udm-field">
+            <label for="skillName">Skill Name *</label>
+            <input id="skillName" type="text" [(ngModel)]="skillForm.name" placeholder="e.g. Angular, SQL, .NET">
+          </div>
+          <div class="udm-form-actions">
+            <button type="button" class="udm-btn udm-btn-ghost" (click)="cancelForm()">Cancel</button>
+            <button type="button" class="udm-btn udm-btn-save" [disabled]="saving" (click)="saveSkill()">
+              {{ editingId ? 'Update' : 'Save' }}
+            </button>
+          </div>
+        </div>
+
+        <p class="udm-empty" *ngIf="skillsList.length === 0 && !showForm">No skills added.</p>
+        <div class="udm-table-wrap" *ngIf="skillsList.length > 0">
+          <table class="udm-table">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Skill Name</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let sk of skillsList; let i = index">
+                <td>{{ i + 1 }}</td>
+                <td class="strong">{{ sk.name }}</td>
+                <td class="acts">
+                  <button type="button" class="udm-sm udm-edit" (click)="openEditSkill(sk)">Edit</button>
+                  <button type="button" class="udm-sm udm-del" (click)="deleteItem('skills', sk.id)">Delete</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+
+      <!-- ═══ EXPERIENCE ═══ -->
+      <ng-container *ngIf="activeTab === 'experience' && !loading">
+        <div class="udm-form" *ngIf="showForm">
+          <div class="udm-grid">
+            <div class="udm-field">
+              <label for="expCompany">Company Name *</label>
+              <input id="expCompany" type="text" [(ngModel)]="expForm.companyName" placeholder="Company name">
+            </div>
+            <div class="udm-field">
+              <label for="expDesig">Designation *</label>
+              <input id="expDesig" type="text" [(ngModel)]="expForm.designation" placeholder="Job title">
+            </div>
+            <div class="udm-field">
+              <label for="expStart">Start Date *</label>
+              <input id="expStart" type="date" [(ngModel)]="expForm.startDate">
+            </div>
+            <div class="udm-field" *ngIf="!expForm.isCurrent">
+              <label for="expEnd">End Date</label>
+              <input id="expEnd" type="date" [(ngModel)]="expForm.endDate">
+            </div>
+          </div>
+          <label class="udm-check">
+            <input type="checkbox" [(ngModel)]="expForm.isCurrent"> Currently working here
+          </label>
+          <div class="udm-form-actions">
+            <button type="button" class="udm-btn udm-btn-ghost" (click)="cancelForm()">Cancel</button>
+            <button type="button" class="udm-btn udm-btn-save" [disabled]="saving" (click)="saveExperience()">
+              {{ editingId ? 'Update' : 'Save' }}
+            </button>
+          </div>
+        </div>
+
+        <p class="udm-empty" *ngIf="experienceList.length === 0 && !showForm">No experience records.</p>
+        <div class="udm-table-wrap" *ngIf="experienceList.length > 0">
+          <table class="udm-table">
+            <thead>
+              <tr>
+                <th scope="col">Company</th>
+                <th scope="col">Designation</th>
+                <th scope="col">Start</th>
+                <th scope="col">End</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let exp of experienceList">
+                <td class="strong">{{ exp.companyName }}</td>
+                <td>{{ exp.designation }}</td>
+                <td>{{ exp.startDate | date:'dd MMM yyyy' }}</td>
+                <td>{{ exp.isCurrent ? 'Present' : (exp.endDate ? (exp.endDate | date:'dd MMM yyyy') : '—') }}</td>
+                <td class="acts">
+                  <button type="button" class="udm-sm udm-edit" (click)="openEditExperience(exp)">Edit</button>
+                  <button type="button" class="udm-sm udm-del" (click)="deleteItem('experience', getExpId(exp))">Delete</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+
+      <!-- ═══ DOCUMENTS ═══ -->
+      <ng-container *ngIf="activeTab === 'documents' && !loading">
+        <div class="udm-form" *ngIf="showForm">
+          <div class="udm-grid">
+            <div class="udm-field">
+              <label for="docName">Document Name *</label>
+              <input id="docName" type="text" [(ngModel)]="docForm.documentName" placeholder="e.g. Resume PDF">
+            </div>
+            <div class="udm-field">
+              <label for="docPath">Document Path / URL *</label>
+              <input id="docPath" type="text" [(ngModel)]="docForm.documentPath" placeholder="/uploads/resume.pdf">
+            </div>
+          </div>
+          <div class="udm-form-actions">
+            <button type="button" class="udm-btn udm-btn-ghost" (click)="cancelForm()">Cancel</button>
+            <button type="button" class="udm-btn udm-btn-save" [disabled]="saving" (click)="saveDocument()">
+              {{ editingId ? 'Update' : 'Save' }}
+            </button>
+          </div>
+        </div>
+
+        <p class="udm-empty" *ngIf="documentsList.length === 0 && !showForm">No documents uploaded.</p>
+        <div class="udm-table-wrap" *ngIf="documentsList.length > 0">
+          <table class="udm-table">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Path / URL</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let doc of documentsList">
+                <td class="strong">{{ doc.documentName }}</td>
+                <td class="muted">{{ doc.documentPath }}</td>
+                <td class="acts">
+                  <button type="button" class="udm-sm udm-edit" (click)="openEditDocument(doc)">Edit</button>
+                  <button type="button" class="udm-sm udm-del" (click)="deleteItem('documents', getDocId(doc))">Delete</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+
+      <!-- ═══ INTERVIEWS ═══ -->
+      <ng-container *ngIf="activeTab === 'interviews' && !loading">
+        <div class="udm-form" *ngIf="showForm">
+          <div class="udm-grid">
+            <div class="udm-field">
+              <label for="ivTitle">Interview Title *</label>
+              <input id="ivTitle" type="text" [(ngModel)]="ivForm.interviewTitle" placeholder="e.g. Technical Round 1">
+            </div>
+            <div class="udm-field">
+              <label for="ivBy">Interviewed By *</label>
+              <input id="ivBy" type="text" [(ngModel)]="ivForm.interviewBy" placeholder="Interviewer name">
+            </div>
+            <div class="udm-field">
+              <label for="ivDT">Date &amp; Time *</label>
+              <input id="ivDT" type="datetime-local" [(ngModel)]="ivForm.interviewDateTime">
+            </div>
+            <div class="udm-field">
+              <label for="ivStatus">Status</label>
+              <select id="ivStatus" [(ngModel)]="ivForm.status">
+                <option *ngFor="let s of interviewStatuses" [value]="s.id">{{ s.name }}</option>
+              </select>
+            </div>
+            <div class="udm-field">
+              <label for="ivRec">Recording Path</label>
+              <input id="ivRec" type="text" [(ngModel)]="ivForm.recordingPath" placeholder="Optional link/path">
+            </div>
+            <div class="udm-field">
+              <label for="ivComments">Comments</label>
+              <input id="ivComments" type="text" [(ngModel)]="ivForm.comments" placeholder="Optional notes">
+            </div>
+          </div>
+          <div class="udm-form-actions">
+            <button type="button" class="udm-btn udm-btn-ghost" (click)="cancelForm()">Cancel</button>
+            <button type="button" class="udm-btn udm-btn-save" [disabled]="saving" (click)="saveInterview()">
+              {{ editingId ? 'Update' : 'Save' }}
+            </button>
+          </div>
+        </div>
+
+        <p class="udm-empty" *ngIf="interviewsList.length === 0 && !showForm">No interviews scheduled.</p>
+        <div class="udm-table-wrap" *ngIf="interviewsList.length > 0">
+          <table class="udm-table">
+            <thead>
+              <tr>
+                <th scope="col">Title</th>
+                <th scope="col">Date &amp; Time</th>
+                <th scope="col">By</th>
+                <th scope="col">Status</th>
+                <th scope="col">Comments</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let iv of interviewsList">
+                <td class="strong">{{ iv.interviewTitle }}</td>
+                <td>{{ iv.interviewDateTime | date:'dd MMM yyyy, h:mm a' }}</td>
+                <td>{{ iv.interviewBy }}</td>
+                <td><span class="udm-pill">{{ interviewStatusName(iv.status) }}</span></td>
+                <td class="muted">{{ iv.comments || '—' }}</td>
+                <td class="acts">
+                  <button type="button" class="udm-sm udm-edit" (click)="openEditInterview(iv)">Edit</button>
+                  <button type="button" class="udm-sm udm-del" (click)="deleteItem('interviews', iv.id)">Delete</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+
+      <!-- ═══ RESULTS ═══ -->
+      <ng-container *ngIf="activeTab === 'results' && !loading">
+        <div class="udm-form" *ngIf="showForm">
+          <div class="udm-grid">
+            <div class="udm-field">
+              <label for="resTech">Technical Marks</label>
+              <input id="resTech" type="number" [(ngModel)]="resForm.technical_marks" min="0" max="100">
+            </div>
+            <div class="udm-field">
+              <label for="resHr">HR Marks</label>
+              <input id="resHr" type="number" [(ngModel)]="resForm.hr_marks" min="0" max="100">
+            </div>
+          </div>
+          <div class="udm-form-actions">
+            <button type="button" class="udm-btn udm-btn-ghost" (click)="cancelForm()">Cancel</button>
+            <button type="button" class="udm-btn udm-btn-save" [disabled]="saving" (click)="saveResult()">
+              {{ editingId ? 'Update' : 'Save' }}
+            </button>
+          </div>
+        </div>
+
+        <p class="udm-empty" *ngIf="resultsList.length === 0 && !showForm">No results found.</p>
+        <div class="udm-table-wrap" *ngIf="resultsList.length > 0">
+          <table class="udm-table">
+            <thead>
+              <tr>
+                <th scope="col">Technical</th>
+                <th scope="col">HR</th>
+                <th scope="col">Total</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let r of resultsList">
+                <td>{{ r.technical_marks }}</td>
+                <td>{{ r.hr_marks }}</td>
+                <td class="strong">{{ r.total ?? (r.technical_marks + r.hr_marks) }}</td>
+                <td><span class="udm-pill">{{ r.status || '—' }}</span></td>
+                <td class="acts">
+                  <button type="button" class="udm-sm udm-edit" (click)="openEditResult(r)">Edit</button>
+                  <button type="button" class="udm-sm udm-del" (click)="deleteItem('results', getResId(r))">Delete</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+    </div>
+
+  </div>
+</div>

@@ -29,7 +29,7 @@ export class ResultListComponent implements OnInit {
   ) {}
 
   goBack(): void {
-    this.router.navigate(['/dashboard/profile']);
+    this.router.navigate([this.isHR ? '/dashboard' : '/dashboard/profile']);
   }
 
   ngOnInit(): void {

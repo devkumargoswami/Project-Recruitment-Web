@@ -8,8 +8,8 @@
       <p class="page-sub">View and manage all interview appointments</p>
     </div>
     <div class="header-actions">
-      <button class="btn-back" (click)="goBack()">Back to Profile</button>
-      <button class="btn-add" (click)="navigateToAdd()">
+      <button type="button" class="btn-back" (click)="goBack()">{{ isAdminOrHR ? '← Back to Dashboard' : '← Back to Profile' }}</button>
+      <button type="button" class="btn-add" (click)="navigateToAdd()">
         <span class="btn-icon">＋</span> Add New Interview
       </button>
     </div>
@@ -44,8 +44,7 @@
         [(ngModel)]="searchQuery"
         (input)="onSearch()"
         placeholder="Search by title or interviewer..."
-        class="search-input"
-      />
+        class="search-input">
     </div>
     <div class="count-badge">{{ filtered.length }} of {{ totalCount }}</div>
   </div>
@@ -59,7 +58,7 @@
   <!-- ERROR -->
   <div class="error-state" *ngIf="!isLoading && errorMsg">
     <p>{{ errorMsg }}</p>
-    <button class="btn-add" (click)="loadData()">Retry</button>
+    <button type="button" class="btn-add" (click)="loadData()">Retry</button>
   </div>
 
   <!-- TABLE -->
@@ -67,12 +66,12 @@
     <table>
       <thead>
         <tr>
-          <th>Interview Title</th>
-          <th>Date &amp; Time</th>
-          <th>Interviewed By</th>
-          <th>Status</th>
-          <th>Comments</th>
-          <th>Actions</th>
+          <th scope="col">Interview Title</th>
+          <th scope="col">Date &amp; Time</th>
+          <th scope="col">Interviewed By</th>
+          <th scope="col">Status</th>
+          <th scope="col">Comments</th>
+          <th scope="col">Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -113,10 +112,10 @@
           <td class="comment-cell">{{ row.comments || '—' }}</td>
           <td>
             <div class="actions">
-              <button class="btn-edit" (click)="navigateToEdit(row.id)">
+              <button type="button" class="btn-edit" (click)="navigateToEdit(row.id)">
                 ✏️ Edit
               </button>
-              <button class="btn-del" (click)="openDeleteModal(row.id)">
+              <button type="button" class="btn-del" (click)="openDeleteModal(row.id)">
                 🗑️ Delete
               </button>
             </div>
@@ -135,8 +134,8 @@
     <div class="modal-title">Delete Interview?</div>
     <p class="confirm-msg">This action cannot be undone. The record will be permanently removed.</p>
     <div class="modal-footer">
-      <button class="btn-cancel" (click)="closeDeleteModal()">Cancel</button>
-      <button class="btn-confirm-del" (click)="confirmDelete()">Yes, Delete</button>
+      <button type="button" class="btn-cancel" (click)="closeDeleteModal()">Cancel</button>
+      <button type="button" class="btn-confirm-del" (click)="confirmDelete()">Yes, Delete</button>
     </div>
   </div>
 </div>

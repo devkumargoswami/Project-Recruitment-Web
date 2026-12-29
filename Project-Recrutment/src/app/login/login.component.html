@@ -8,14 +8,13 @@
 
     <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" aria-labelledby="login-title" novalidate>
 
-      <!-- Email -->
+      <!-- Email or Username -->
       <div class="field-group">
-        <label class="field-label" for="email">Email Address</label>
-        <input id="email" type="email" class="field-input" formControlName="email" placeholder="you@example.com"
-          autocomplete="email" [class.field-error]="loginForm.get('email')?.touched && loginForm.get('email')?.invalid">
+        <label class="field-label" for="email">Email or Username</label>
+        <input id="email" type="text" class="field-input" formControlName="email" placeholder="you@example.com or username"
+          autocomplete="username" [class.field-error]="loginForm.get('email')?.touched && loginForm.get('email')?.invalid">
         <div class="error-message" *ngIf="loginForm.get('email')?.touched && loginForm.get('email')?.invalid">
-          <small *ngIf="loginForm.get('email')?.errors?.['required']">Email is required.</small>
-          <small *ngIf="loginForm.get('email')?.errors?.['email']">Please enter a valid email.</small>
+          <small *ngIf="loginForm.get('email')?.errors?.['required']">Email or username is required.</small>
         </div>
       </div>
 

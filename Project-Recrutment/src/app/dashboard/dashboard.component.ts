@@ -1,8 +1,9 @@
 import {
   Component, OnInit, Inject, PLATFORM_ID, OnDestroy,
-  ChangeDetectionStrategy, ChangeDetectorRef
+  ChangeDetectionStrategy, ChangeDetectorRef, ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -12,6 +13,7 @@ import { Result } from '../result/result.model';
 
 import { InterviewScheduleService } from '../interview Schedule/interview-schedule.service';
 import { InterviewSchedule, InterviewStatus } from '../interview Schedule/interview-schedule.model';
+import { UserListComponent } from '../User/User-list.component';
 
 interface NavItem {
   id?: string; icon?: string; label?: string;
@@ -31,32 +33,28 @@ type SubDataTab = 'education' | 'skills' | 'experience' | 'documents';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, UserListComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.Default
 })
 export class DashboardComponent implements OnInit, OnDestroy {
 
   readonly ROLE_CONFIG: Record<string, RoleConfig> = {
     Admin: {
       color: '#60a5fa', grad: 'linear-gradient(135deg,#3b82f6,#6366f1)', badge: 'badge-blue',
-      stats: ['Education', 'Skills', 'Experience', 'Documents', 'Results'],
+      stats: ['Users', 'Interviews', 'Results', 'Experience'],
       nav: [
-        { id: 'profile',    icon: '&#x1F464;', label: 'Profile' },
-        { id: 'education',  icon: '&#x1F393;', label: 'Education' },
-        { id: 'skills',     icon: '&#x2699;',  label: 'Skills' },
-        { id: 'experience', icon: '&#x1F4BC;', label: 'Experience' },
-        { id: 'documents',  icon: '&#x1F4C4;', label: 'Documents' },
-        { id: 'interview',  icon: '&#x1F4C5;', label: 'Interview Schedule' },
-        { id: 'results',    icon: '&#x1F4CB;', label: 'Results' },
+        { id: 'overview',   icon: '&#x1F4CA;', label: 'Dashboard' },
+        { id: 'users',      icon: '&#x1F465;', label: 'All Users', admin: true },
         { divider: true, dlabel: 'Management' },
-        { id: 'users', icon: '&#x1F465;', label: 'All Users', admin: true }
+        { id: 'experience', icon: '&#x1F4BC;', label: 'Experience' },
+        { id: 'interview',  icon: '&#x1F4C5;', label: 'Interviews' },
+        { id: 'results',    icon: '&#x1F4CB;', label: 'Results' }
       ],
       actions: {
-        profile: 'Edit Profile', education: '+ Add Education', skills: '+ Add Skill',
-        experience: '+ Add Experience', documents: '+ Upload Document',
-        interview: '+ Schedule Interview', results: '+ Add Result', users: '+ Add User'
+        overview: 'All Users →',
+        users: '+ Add User'
       }
     },
     HR: {
@@ -99,19 +97,21 @@ export class DashboardComponent implements OnInit, OnDestroy {
     },
     Candidate: {
       color: '#a2e1c8', grad: 'linear-gradient(135deg,#10b981,#059669)', badge: 'badge-green',
-      stats: ['Education', 'Skills', 'Documents', 'Results'],
+      stats: ['Education', 'Skills', 'Experience', 'Documents', 'Results'],
       nav: [
-        { id: 'profile',   icon: '&#x1F464;', label: 'Profile' },
-        { id: 'education', icon: '&#x1F393;', label: 'Education' },
-        { id: 'skills',    icon: '&#x2699;',  label: 'Skills' },
-        { id: 'documents', icon: '&#x1F4C4;', label: 'Documents' },
-        { id: 'interview', icon: '&#x1F4C5;', label: 'Interview Schedule' },
-        { id: 'results',   icon: '&#x1F4CB;', label: 'Results' }
+        { id: 'profile',    icon: '&#x1F464;', label: 'Profile' },
+        { id: 'education',  icon: '&#x1F393;', label: 'Education' },
+        { id: 'skills',     icon: '&#x2699;',  label: 'Skills' },
+        { id: 'experience', icon: '&#x1F4BC;', label: 'Experience' },
+        { id: 'documents',  icon: '&#x1F4C4;', label: 'Documents' },
+        { id: 'interview',  icon: '&#x1F4C5;', label: 'Interview Schedule' },
+        { id: 'results',    icon: '&#x1F4CB;', label: 'Results' }
       ],
       actions: {
         profile: 'Edit Profile', education: '+ Add Education',
-        skills: '+ Add Skill', documents: '+ Upload Document',
-        interview: '+ Schedule Interview', results: '+ Add Result'
+        skills: '+ Add Skill', experience: '+ Add Experience',
+        documents: '+ Upload Document', interview: '+ Schedule Interview',
+        results: '+ Add Result'
       }
     }
   };
@@ -120,11 +120,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
     skills:     '/skills',
     experience: '/experience/list',
     results:    '/results',
-    interview:  '/interview-schedule/list',
-    users:      '/user'
+    interview:  '/interview-schedule/list'
   };
 
   readonly SECTION_TITLE: Record<string, string> = {
+    overview: 'Admin Dashboard',
     profile: 'Profile', 
     education: 'Education', 
     skills: 'Skills',
@@ -169,9 +169,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
   get interviewCompleted() { return this.interviewList.filter(i => i.status === InterviewStatus.Completed).length; }
   get interviewCancelled() { return this.interviewList.filter(i => i.status === InterviewStatus.Cancelled).length; }
 
-  // ── HR/Admin: all users ───────────────────────────────────────────
+  // ── HR/Admin: all users & overview analytics ──────────────────────
   allUsers: AuthUser[]      = [];
   filteredUsers: AuthUser[] = [];
+  adminInterviews: any[]    = [];
+  adminResults: any[]       = [];
+  adminExperienceCount      = 0;
 
   // ── HR/Admin: per-user data cache ─────────────────────────────────
   userDataCache = new Map<number, {
@@ -201,11 +204,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
   userStatusFilter = '';
 
   private destroy$ = new Subject<void>();
+  @ViewChild(UserListComponent) userListComp?: UserListComponent;
 
   constructor(
     private auth: AuthService,
     private dashboardService: DashboardService,
     private interviewService: InterviewScheduleService,
+    private http: HttpClient,
     private router: Router,
     private cdr: ChangeDetectorRef,
     @Inject(PLATFORM_ID) private platformId: Object
@@ -216,7 +221,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (!sessionUser) { this.router.navigate(['/login']); return; }
     this.user = sessionUser;
     this.currentRole = this.normalizeRoleName(sessionUser.role) ?? 'Candidate';
-    if (this.currentRole === 'HR') {
+    if (this.isAdminOrHR()) {
       this.currentSection = 'users';
     }
     this.loadDashboard();
@@ -267,6 +272,81 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   isAdminOrHR(): boolean { return ['Admin', 'HR'].includes(this.currentRole); }
+
+  // ── Admin Overview Metrics ────────────────────────────────────────
+  get adminTotalUsers(): number { return this.allUsers.length; }
+  get adminCount(): number { return this.allUsers.filter(u => u.role === 'Admin' || u.roleId === 1).length; }
+  get candidateCount(): number { return this.allUsers.filter(u => u.role === 'Candidate' || u.roleId === 2).length; }
+  get adminRolePct(): number { return this.adminTotalUsers ? Math.round((this.adminCount / this.adminTotalUsers) * 100) : 0; }
+  get candidateRolePct(): number { return this.adminTotalUsers ? Math.round((this.candidateCount / this.adminTotalUsers) * 100) : 0; }
+
+  get adminTotalInterviews(): number { return this.adminInterviews.length; }
+  get adminScheduledInterviews(): number { return this.adminInterviews.filter(i => Number(i.status) === 1 || Number(i.status) === 2).length; }
+  get adminCompletedInterviews(): number { return this.adminInterviews.filter(i => Number(i.status) === 3 || Number(i.status) === 4).length; }
+
+  get adminTotalResults(): number { return this.adminResults.length; }
+  get adminPassedResults(): number {
+    return this.adminResults.filter(r => String(r.status ?? '').toLowerCase().includes('pass') || Number(r.total ?? (Number(r.technical_marks ?? 0) + Number(r.hr_marks ?? 0))) >= 40).length;
+  }
+  get adminFailedResults(): number { return Math.max(0, this.adminTotalResults - this.adminPassedResults); }
+  get adminPassRatePct(): number { return this.adminTotalResults ? Math.round((this.adminPassedResults / this.adminTotalResults) * 100) : 0; }
+  get adminAvgTech(): number {
+    if (!this.adminTotalResults) return 0;
+    const sum = this.adminResults.reduce((acc, r) => acc + Number(r.technical_marks ?? 0), 0);
+    return Math.round(sum / this.adminTotalResults);
+  }
+  get adminAvgHr(): number {
+    if (!this.adminTotalResults) return 0;
+    const sum = this.adminResults.reduce((acc, r) => acc + Number(r.hr_marks ?? 0), 0);
+    return Math.round(sum / this.adminTotalResults);
+  }
+  get adminAvgTotal(): number {
+    if (!this.adminTotalResults) return 0;
+    const sum = this.adminResults.reduce((acc, r) => acc + Number(r.total ?? (Number(r.technical_marks ?? 0) + Number(r.hr_marks ?? 0))), 0);
+    return Math.round(sum / this.adminTotalResults);
+  }
+
+  get userStatusBreakdown(): { label: string; count: number; pct: number; color: string }[] {
+    const defs = [
+      { id: 1, label: 'Pending',   color: 'bar-slate' },
+      { id: 2, label: 'Scheduled', color: 'bar-blue' },
+      { id: 3, label: 'Completed', color: 'bar-cyan' },
+      { id: 4, label: 'Selected',  color: 'bar-green' },
+      { id: 5, label: 'Rejected',  color: 'bar-red' }
+    ];
+    const total = this.adminTotalUsers || 1;
+    return defs.map(d => {
+      const count = this.allUsers.filter(u => Number((u as any).interviewStatus ?? 0) === d.id).length;
+      return { label: d.label, count, pct: Math.round((count / total) * 100), color: d.color };
+    });
+  }
+
+  get recentUsers(): AuthUser[] {
+    return [...this.allUsers].sort((a, b) => (b.id ?? 0) - (a.id ?? 0)).slice(0, 6);
+  }
+
+  get recentInterviews(): any[] {
+    return [...this.adminInterviews]
+      .sort((a, b) => new Date(b.interviewDateTime || 0).getTime() - new Date(a.interviewDateTime || 0).getTime())
+      .slice(0, 6);
+  }
+
+  getUserInterviewStatusLabel(status?: number | null): string {
+    const map: Record<number, string> = { 1: 'Pending', 2: 'Scheduled', 3: 'Completed', 4: 'Selected', 5: 'Rejected' };
+    return map[Number(status)] || 'Pending';
+  }
+
+  getUserInterviewStatusClass(status?: number | null): string {
+    const map: Record<number, string> = { 1: 'badge-muted', 2: 'badge-blue', 3: 'badge-violet', 4: 'badge-green', 5: 'badge-red' };
+    return map[Number(status)] || 'badge-muted';
+  }
+
+  goToUsers(): void {
+    this.currentSection = 'users';
+    this.sidebarOpen = false;
+    this.cdr.markForCheck();
+  }
+  goToSectionRoute(path: string): void { this.router.navigate([path]); }
 
   // ── Stat counts ───────────────────────────────────────────────────
   getStatCount(s: string): number {
@@ -345,6 +425,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   handleTopAction(): void {
+    if (this.currentSection === 'users') {
+      this.userListComp?.openAdd();
+      return;
+    }
+    if (this.currentSection === 'overview') {
+      this.goToUsers();
+      return;
+    }
     const routes: Record<string, string> = {
       profile:    '/profile',
       education:  '/education',
@@ -380,7 +468,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
   openSidebar():  void { this.sidebarOpen = true;  this.cdr.markForCheck(); }
   closeSidebar(): void { this.sidebarOpen = false; this.cdr.markForCheck(); }
 
-  refresh(): void { this.loadDashboard(); }
+  refresh(): void {
+    this.loadDashboard();
+    if (this.currentSection === 'users') {
+      this.userListComp?.loadUsers();
+    }
+  }
   logout(): void { this.auth.logout(); }
 
   // ── Sub-panel ─────────────────────────────────────────────────────
@@ -512,22 +605,47 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.cdr.markForCheck();
 
-    const dashboard$ = this.dashboardService
-      .getCompleteDashboard(this.user.id)
-      .pipe(catchError(err => { console.error(err); return of(null); }));
+    const isAdmin = this.isAdminOrHR();
 
-    const users$ = this.isAdminOrHR()
+    const dashboard$ = isAdmin
+      ? of(null)
+      : this.dashboardService
+          .getCompleteDashboard(this.user.id)
+          .pipe(catchError(err => { console.error(err); return of(null); }));
+
+    const users$ = isAdmin
       ? this.dashboardService.getAllUsers().pipe(catchError(err => { console.error('Error loading users:', err); return of([]); }))
       : of([]);
 
-    const interviews$ = this.interviewService
-      .getAll(this.user.id)
-      .pipe(catchError(() => of([])));
+    const interviews$ = isAdmin
+      ? of([])
+      : this.interviewService
+          .getAll(this.user.id)
+          .pipe(catchError(() => of([])));
 
-    forkJoin({ dashboard: dashboard$, users: users$, interviews: interviews$ })
+    const adminInterviews$ = isAdmin
+      ? this.http.get<any[]>('/api/InterviewSchedule/get-all').pipe(catchError(() => of([])))
+      : of([]);
+
+    const adminResults$ = isAdmin
+      ? this.http.get<any[]>('/api/Result/GetAllResult').pipe(catchError(() => of([])))
+      : of([]);
+
+    const adminExperiences$ = isAdmin
+      ? this.http.get<any[]>('/api/Experience/Select').pipe(catchError(() => of([])))
+      : of([]);
+
+    forkJoin({
+      dashboard: dashboard$,
+      users: users$,
+      interviews: interviews$,
+      adminInterviews: adminInterviews$,
+      adminResults: adminResults$,
+      adminExperiences: adminExperiences$
+    })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: ({ dashboard, users, interviews }) => {
+        next: ({ dashboard, users, interviews, adminInterviews, adminResults, adminExperiences }) => {
           if (dashboard) {
             this.educationList  = dashboard.education  ?? [];
             this.skillsList     = dashboard.skills     ?? [];
@@ -536,8 +654,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
             this.resultList     = dashboard.results    ?? [];
           }
           this.interviewList = interviews ?? [];
-          this.allUsers      = (users ?? []).map((u: any) => this.mapUserFromAPI(u));
+          this.allUsers = (users ?? []).map((u: any) => ({
+            ...this.mapUserFromAPI(u),
+            interviewStatus: u.interviewStatus ?? u.InterviewStatus ?? 1
+          }));
           this.filteredUsers = [...this.allUsers];
+          this.adminInterviews = Array.isArray(adminInterviews) ? adminInterviews : [];
+          this.adminResults = Array.isArray(adminResults) ? adminResults : [];
+          this.adminExperienceCount = Array.isArray(adminExperiences) ? adminExperiences.length : 0;
           this.loading = false;
           this.cdr.markForCheck();
         },
@@ -643,7 +767,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private mapUserFromAPI(raw: any): AuthUser {
-    const roleId    = raw.roleId    ?? raw.RoleId    ?? 4;
+    const roleId    = raw.roleId    ?? raw.RoleId    ?? 2;
     const firstName = raw.firstName ?? raw.FirstName ?? '';
     const lastName  = raw.lastName  ?? raw.LastName  ?? '';
     return {
@@ -670,7 +794,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private getRoleName(roleId: number): string {
-    const map: Record<number, string> = { 1: 'Admin', 2: 'HR', 3: 'Candidate', 4: 'Employer' };
+    const map: Record<number, string> = { 1: 'Admin', 2: 'Candidate' };
     return map[roleId] ?? 'Candidate';
   }
 
